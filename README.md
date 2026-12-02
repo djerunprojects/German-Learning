@@ -4,7 +4,13 @@ A structured German course for English speakers, from **A1 (beginner) to C1 (adv
 
 No install, no account, no build step: open `index.html` in a browser.
 
-## Run it
+## ▶ Open the app
+
+**https://claude.ai/artifact/7V3sKgCXNoyrSsrTYsP6NG**
+
+(The hosted link is private to its owner unless shared from the page’s Share menu. In the hosted version, speaking exercises use shadowing mode because the microphone is not available there.)
+
+## Run it yourself
 
 - **Locally:** double-click `index.html`, or serve the folder (`python3 -m http.server`) and open `http://localhost:8000`.
 - **GitHub Pages:** Settings → Pages → deploy from this branch, root folder.
