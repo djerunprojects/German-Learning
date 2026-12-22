@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yanki: Rise from the Hush</title>
+<meta name="claude:search" content="A 3D action roguelike game set under and above a dream Istanbul. Fight through three worlds of silent monsters, collect blessings from six idol goddesses (Zoktay, Sueda, Mina, Esin, Hilal, Lidya), beat three bosses. Toon 3D graphics, neon tile floors, generative music. Unofficial fan-made hack and slash dungeon crawler.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Rakkas&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="ov"></canvas>
+<div id="hud" hidden>
+  <div id="boonrow"></div>
+  <div id="bossbar" hidden><b></b><div><i></i><u></u></div></div>
+  <div id="tr"><span id="coins"></span><span id="chamber"></span></div>
+  <div id="bl"><div id="enc"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43"/><circle id="encr" cx="50" cy="50" r="43" pathLength="100"/></svg><span id="encic"></span><kbd>R</kbd></div>
+    <div id="vit"><div id="pips"></div><div id="hp"><u></u><i></i><b></b></div></div></div>
+  <button id="pausebtn" aria-label="Pause">II</button>
+</div>
+<div id="prompt" hidden></div><div id="say" hidden></div><div id="big" hidden></div><div id="toasts"></div>
+<div id="cutin"></div>
+<div id="touch" hidden><div id="stick"><i></i></div><button data-a="encore">Encore</button><button data-a="cast">Echo</button><button data-a="special">Special</button><button data-a="dash">Dash</button><button data-a="attack">Strike</button></div>
+<div id="screen"><p class="load">Tuning up…</p></div>
+<div id="wipe"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
