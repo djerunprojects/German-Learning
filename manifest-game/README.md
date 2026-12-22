@@ -2,7 +2,7 @@
 
 An original 3D action roguelike for the browser. The Hush has swallowed every sound in the city. You are Yanki, the one echo that got away. Climb from a drowned cistern, through a lantern bazaar, to a rooftop stage, with blessings from six goddesses.
 
-Unofficial fan-made game. Not affiliated with or endorsed by manifest. The goddesses are stylised, fictional characters named after the members; their powers, looks and lines are invented.
+Unofficial fan-made game. Not affiliated with or endorsed by manifest. The goddesses are stylised, fictional characters named after the members; their powers and lines are invented. The portraits are hand-coded illustrations inspired by the members' real hair and styling.
 
 ## Run it
 

@@ -28,27 +28,30 @@ export const stickGeo=()=>{const b=new PB().add(G.cyl(.03,.045,.9,8),'#f0d9b0',{
 
 // ---------- goddesses (stylised 3D idols) ----------
 export const LOOK = {
-  zoktay:{skin:'#ffcfae',hair:'#3b2218',style:'waves',top:'#2c4fd0',acc:'#ffe45c',leg:'#1b2146'},
-  sueda:{skin:'#f9c8a2',hair:'#1d1416',style:'long',top:'#12805a',acc:'#e7ffcf',leg:'#0f3b33'},
-  mina:{skin:'#f3c3a2',hair:'#8a4a26',style:'buns',top:'#e0418f',acc:'#ffe3f1',leg:'#5b1a45'},
-  esin:{skin:'#f4cdb4',hair:'#d9b27c',style:'pony',top:'#bfefff',acc:'#ffffff',leg:'#3f7fa8'},
-  hilal:{skin:'#eeb088',hair:'#140f18',style:'sleek',top:'#3d3170',acc:'#ffc247',leg:'#17132a'},
-  lidya:{skin:'#ffcbaa',hair:'#7d2a1c',style:'curls',top:'#c8321f',acc:'#ffc95c',leg:'#4b1118'},
+  zoktay:{skin:'#ffd9c4',hair:'#1c3fd0',root:'#11122a',style:'long',top:'#23263a',acc:'#dfe6f5',leg:'#11121f',fur:'#15172b'},
+  sueda:{skin:'#ffd2b4',hair:'#a8683a',style:'long',top:'#7f9dbb',sleeve:'#6a5146',acc:'#f1e6d4',leg:'#4a3630',hat:'#fff4e2'},
+  mina:{skin:'#ffd8c4',hair:'#d2430f',style:'waves',top:'#2b3c80',acc:'#fff6e0',leg:'#7f9dc4',belt:'#ffcf5a'},
+  esin:{skin:'#ffd9c2',hair:'#ecc47c',style:'waves',top:'#2a2538',acc:'#f3edff',leg:'#1a1724',hat:'#ffffff',belt:'#e0243f'},
+  hilal:{skin:'#f6c4a0',hair:'#3a241f',style:'waves',top:'#2b3a68',acc:'#eef0ff',leg:'#141a30',bangs:1},
+  lidya:{skin:'#ffd6c8',hair:'#f3d3c6',style:'long',top:'#b596ea',acc:'#ffd6e8',leg:'#7a5cb5',beanie:'#f58fbe'},
 };
 export function godRig(scene,k){
   const L=LOOK[k], H=L.hair, col=GODS[k].col;
-  const r=humanoid({ skin:L.skin, top:L.top, leg:L.leg, boot:L.acc, sole:col, soleG:1, arm:L.top, fore:L.skin, shoulder:L.acc, rim:col, rimK:.8, w:.88, ink:.026, brow:H,
-    torso:p=>{p.add(G.tor(.13,.028,20),L.acc,{p:[0,0,0],r:[1.57,0,0],s:[1,.8,1],glow:.4}).add(G.oct(.05),col,{p:[0,.42,.14],glow:1}).add(G.tor(.1,.016,20),L.acc,{p:[0,.56,.02],r:[1.4,0,0],glow:.4});},
+  const r=humanoid({ skin:L.skin, top:L.top, leg:L.leg, boot:L.acc, sole:col, soleG:1, arm:L.sleeve||L.fur||L.top, fore:L.sleeve||L.fur||(k==='hilal'||k==='esin'?L.top:L.skin), shoulder:L.fur||L.sleeve||L.top, hand:L.skin, rim:col, rimK:.8, w:.88, ink:.026, brow:H,
+    torso:p=>{if(L.fur)for(let i=0;i<18;i++){const t=i/17*PI*2;p.add(G.sph(.095,8),i%3?L.fur:'#2a3568',{p:[Math.sin(t)*.2,.47+Math.cos(i*2)*.03,Math.cos(t)*.14]});}p.add(G.tor(.13,.028,20),L.belt||L.acc,{p:[0,0,0],r:[1.57,0,0],s:[1,.8,1],glow:.4}).add(G.oct(.05),col,{p:[0,.42,.14],glow:1}).add(G.tor(.1,.016,20),L.acc,{p:[0,.56,.02],r:[1.4,0,0],glow:.4});},
     hips:p=>{p.add(G.lathe([[.13,.1],[.2,0],[.33,-.24],[.35,-.27],[.32,-.26]],20),L.top,{s:[1,1,.85]}).add(G.tor(.335,.018,24),L.acc,{p:[0,-.26,0],r:[1.57,0,0],s:[1,.85,1],glow:.6});},
     foreX:(p)=>p.add(G.tor(.065,.02,14),L.acc,{p:[0,-.24,0],r:[1.57,0,0],glow:.6}),
-    hair:p=>{ p.add(G.half(.262,22,PI*.56),H,{p:[0,.215,-.022],r:[-.62,0,0]}); const S=(x,y,z,q,s)=>p.add(G.sph(q,12),H,{p:[x,y,z],s});
+    hair:p=>{ p.add(G.half(.262,22,PI*.56),L.root||H,{p:[0,.215,-.022],r:[-.62,0,0]}); const S=(x,y,z,q,s)=>p.add(G.sph(q,12),H,{p:[x,y,z],s});
       for(const x of[-1,1])p.add(G.cap(.045,.2,8),H,{p:[x*.205,.16,.09],r:[.1,0,x*.1]}); p.add(G.sph(.12,12),H,{p:[-.09,.4,.1],s:[1.2,.5,.8],r:[.4,0,.4]}).add(G.sph(.12,12),H,{p:[.1,.4,.09],s:[1.1,.45,.8],r:[.4,0,-.5]});
-      if(L.style==='waves'||L.style==='curls')for(let i=0;i<14;i++){const a=PI*.62+i/13*PI*1.76-.38*PI*0,q=L.style==='curls'?.1:.085;S(Math.sin(a)*.22*1.05,.08-(i%3)*.13,Math.cos(a)*.18-.03,q,[1,1.25,1]);}
+      if(L.style==='waves'||L.style==='curls')for(let i=0;i<14;i++){const a=PI*.44+i/13*PI*1.12,q=L.style==='curls'?.1:.085;S(Math.sin(a)*.22*1.05,.08-(i%3)*.13,Math.cos(a)*.18-.03,q,[1,1.25,1]);}
       if(L.style==='long'||L.style==='sleek')p.add(G.cap(.17,.42),H,{p:[0,-.04,-.14],s:[1.25,1,.55]});
       if(L.style==='buns')for(const x of[-1,1]){S(x*.19,.44,-.04,.115,[1,1,1]);p.add(G.tor(.08,.025,14),L.acc,{p:[x*.165,.385,-.03],r:[1.2,0,x*.6],glow:.6});p.add(G.cap(.05,.28),H,{p:[x*.215,.02,-.06]});}
       if(L.style==='pony'){S(0,.46,-.12,.1,[1,1,1]);p.add(G.tor(.07,.028,14),L.acc,{p:[0,.44,-.1],r:[.9,0,0],glow:.8});}
+      if(L.hat){p.add(G.sph(.3,16),L.hat,{p:[0,.41,-.03],s:[1.06,.62,1.02]});for(let i=0;i<34;i++){const t=i*2.4,q=i<20;p.add(G.cone(.06,.15,5),L.hat,{p:[Math.sin(t)*(q?.29:.17),q?.36+(i%3)*.06:.56,Math.cos(t)*(q?.29:.17)-.03],r:[Math.cos(t)*(q?1.3:.5),0,-Math.sin(t)*(q?1.3:.5)],grad:.12});}}
+      if(L.beanie){p.add(G.half(.285,18,PI*.5),L.beanie,{p:[0,.3,-.02],r:[-.12,0,0],s:[1,1.05,1]}).add(G.tor(.275,.035,24),'#ffc2dd',{p:[0,.31,-.02],r:[1.45,0,0]});for(let i=0;i<9;i++){const t=(i-4)*.32;p.add(G.cone(.022,.08,5),'#f2f0f7',{p:[Math.sin(t)*.3,.33,Math.cos(t)*.3-.02],r:[1.3,0,-t*.4]});}for(const x of[-1,1])p.add(G.cap(.018,.2,6),'#dedbe8',{p:[x*.25,.17,.1]});}
+      if(L.bangs)for(let i=-3;i<4;i++)p.add(G.cap(.036,.1,7),H,{p:[i*.052,.315,.215-Math.abs(i)*.012],r:[.22,0,i*.06]});
       // halo crown in the goddess's motif
-      const n=k==='hilal'?1:7; if(n===1)p.add(G.tor(.19,.03,24,PI*1.25),col,{p:[0,.56,-.1],r:[0,0,-PI*.125+PI],glow:1}); else for(let i=0;i<n;i++){const a=(i-3)*.3;p.add(k==='mina'?G.sph(.03,8):k==='lidya'?G.cone(.03,.16,6):G.oct(.045),i%2?L.acc:col,{p:[Math.sin(a)*.3,.27+Math.cos(a)*.27,-.03],r:[0,0,-a],s:k==='zoktay'||k==='esin'?[.6,1.9,.6]:1,glow:1});} } });
+      const n=k==='hilal'?1:7,cu=L.hat?.14:L.beanie?.1:0; if(n===1)p.add(G.tor(.19,.03,24,PI*1.25),col,{p:[0,.56,-.1],r:[0,0,-PI*.125+PI],glow:1}); else for(let i=0;i<n;i++){const a=(i-3)*.3;p.add(k==='mina'?G.sph(.03,8):k==='lidya'?G.cone(.03,.16,6):G.oct(.045),i%2?L.acc:col,{p:[Math.sin(a)*.3,.27+cu+Math.cos(a)*.27,-.1],r:[0,0,-a],s:k==='zoktay'||k==='esin'?[.6,1.9,.6]:1,glow:1});} } });
   scene.add(r.root); r.root.updateMatrixWorld(true); const A=(o)=>r.ribbons.push(new Ribbon(scene,r.b.head,o)); const hc=new THREE.Color(H).lerp(new THREE.Color(col),.35).getStyle();
   if(L.style==='pony')A({off:[0,.46,-.2],n:9,len:.1,w:.09,col:H,col2:hc,taper:.8}); else if(L.style==='long'||L.style==='sleek')for(const x of[-.1,.1])A({off:[x,-.02,-.22],n:7,len:.1,w:.12,col:H,col2:hc,taper:.45}); else if(L.style==='waves')A({off:[0,-.05,-.22],n:6,len:.1,w:.18,col:H,col2:hc,taper:.3});
   for(const x of[-.12,.12])r.ribbons.push(new Ribbon(scene,r.b.hip,{off:[x,.05,-.17],n:9,len:.13,w:.12,col:col,col2:L.acc,glow:.4,taper:.2,grav:3,wind:2})); return r;
@@ -116,10 +119,10 @@ export class Enemy{
   update(dt){ const g=this.g,P=g.P; this.t+=dt;this.at+=dt;
     if(this.spawn>0){this.spawn-=dt;this.u.uDis.value=Math.max(0,this.spawn/.75);this.rig.ink.uniforms.dis.value=this.spawn>0?1:0;this.place(dt);return;}
     this.flash=Math.max(0,this.flash-dt*7);this.u.uFlash.value=this.flash*.85;this.wind=Math.max(0,this.wind-dt);this.inv=Math.max(0,this.inv-dt);this.star=Math.max(0,this.star-dt);
-    if(this.frozen>0){this.frozen-=dt;this.u.uFlashC.value.set('#8fecff');this.u.uFlash.value=.45+this.flash*.5;if(this.frozen<=0){this.chill=0;this.u.uFlashC.value.set('#fff');g.fx.burst(this.x,1,this.z,'#cff6ff',14,6,{k:5});}}
+    if(this.frozen>0){this.frozen-=dt;this.u.uFlashC.value.set('#c4a8ff');this.u.uFlash.value=.45+this.flash*.5;if(this.frozen<=0){this.chill=0;this.u.uFlashC.value.set('#fff');g.fx.burst(this.x,1,this.z,'#dcc9ff',14,6,{k:5});}}
     if(this.chill>0&&this.frozen<=0)this.chill=Math.max(0,this.chill-dt*1.1);
-    if(this.burnT>0){this.burnT-=dt;this.bt=(this.bt||0)-dt;if(Math.random()<.35)g.fx.p(this.x+rnd(-.4,.4),rnd(.3,this.h),this.z+rnd(-.4,.4),{vy:2.2,l:.5,s:.42,c:pick(['#ff6038','#ffb03a']),dr:1});if(this.bt<=0){this.bt=.4;g.hurt(this,this.burnD,{dot:1,c:'#ff8a4a'});if(this.dead)return;}}
-    const cc=this.star>0&&!this.boss, slow=(1-Math.min(8,this.chill)*.055)*(this.boss?.6:1)+(this.boss?.4:0); if(this.star>0&&Math.random()<.1)g.fx.stars(this.x,this.h,this.z,'#ff8ac6',1,1);
+    if(this.burnT>0){this.burnT-=dt;this.bt=(this.bt||0)-dt;if(Math.random()<.35)g.fx.p(this.x+rnd(-.4,.4),rnd(.3,this.h),this.z+rnd(-.4,.4),{vy:2.2,l:.5,s:.42,c:pick(['#ff62b4','#ffd9ec']),dr:1});if(this.bt<=0){this.bt=.4;g.hurt(this,this.burnD,{dot:1,c:'#ff8ecb'});if(this.dead)return;}}
+    const cc=this.star>0&&!this.boss, slow=(1-Math.min(8,this.chill)*.055)*(this.boss?.6:1)+(this.boss?.4:0); if(this.star>0&&Math.random()<.1)g.fx.stars(this.x,this.h,this.z,'#ffe27a',1,1);
     if(this.frozen<=0){ if(!cc){this.wait-=dt*slow*(this.elite?1.15:1);let n=0;while(this.wait<=0&&n++<4){const v=this.gen.next();this.wait+=v.value||.02;if(this.dead)return;}}
       let tx=0,tz=0;const d=dist(this,P); if(cc){tx=Math.sin(this.t*3)*1.2;tz=Math.cos(this.t*2.4)*1.2;} else if(this.mode!=='stop'){let[dx,dz]=g.w.dir(this,P);const sp=this.speed; if(this.mode==='chase'){if(d<1.3)dx=dz=0;}else{const e=d-this.want,s=this.id%2?1:-1,f=Math.max(-1,Math.min(1,e/2));const ox=-dz*s,oz=dx*s,k=this.mode==='orbit'?.9:.45;[dx,dz]=[dx*f+ox*k,dz*f+oz*k];} tx=dx*sp;tz=dz*sp;}
       if(this.dashv){tx=this.dashv[0];tz=this.dashv[1];this.vx=tx;this.vz=tz;if((this.dashv[2]-=dt)<=0){this.dashv=null;this.vx*=.25;this.vz*=.25;}if(Math.random()<.6)g.fx.p(this.x,.4,this.z,{s:.9,s2:1.6,k:4,c:'#5a3b55',l:.45,a:.5});}
