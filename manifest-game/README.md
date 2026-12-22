@@ -12,6 +12,12 @@ It uses ES modules, so serve the folder over HTTP:
 
 Then open http://localhost:8000/manifest-game/ (from the repository root). There is no build step.
 
+To put it on the web, use any static host. With GitHub Pages: Settings, Pages, Deploy from a branch, pick the branch and `/ (root)`. The game is then at https://djerunprojects.github.io/German-Learning/manifest-game/
+
+## Performance
+
+The default Auto quality lowers the 3D resolution when frames run long and raises it again when there is room. Settings has Fast and Sharp modes and an FPS counter. Models, shaders and textures are prepared behind the loading screen; enemies are recycled between rooms.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |
@@ -36,9 +42,10 @@ Open **Photos** on the title screen to add your own picture of each member. It i
 - `js/game.js`: combat, status effects, chambers, run flow, save
 - `js/actors.js`: hero, enemy, boss and goddess models, and enemy behaviour
 - `js/rig.js`: toon material, ink outlines, bones, poses, cloth ribbons
-- `js/world.js`: renderer, post-processing, room generation, camera
+- `js/post.js`: bloom, tone mapping and colour grade in one short chain
+- `js/world.js`: renderer, resolution scaling, room generation, camera
 - `js/fx.js`: particles, bullets, slashes, telegraphs, damage numbers
-- `js/portraits.js`: animated SVG portraits and the photo store
+- `js/portraits.js`: animated portraits (layers in `art/`, painted by `tools/paint-portraits.js`) and the photo store
 - `js/audio.js`: generative music and synthesised effects
 - `js/ui.js`, `js/input.js`, `js/main.js`: screens, controls, loop
 

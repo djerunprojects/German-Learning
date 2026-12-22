@@ -30,7 +30,7 @@ outgoingLight=mix(outgoingLight,uFlashC*1.8,uFlash);
 export const inkU = { value: 1 };
 export function ink(w = .028, col = '#07050f') {
   return new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { w:{value:w}, c:{value:new THREE.Color(col)}, k:inkU, dis:{value:0} },
-    vertexShader: 'attribute vec3 sn;uniform float w,k;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+sn*w*k,1.);}',
+    vertexShader: 'attribute vec3 sn;uniform float w,k;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\nvec3 transformed=position+sn*w*k;\n#include <skinning_vertex>\ngl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);}',
     fragmentShader: 'uniform vec3 c;uniform float dis;void main(){if(dis>0.02)discard;gl_FragColor=vec4(c,1.);}' });
 }
 export class PB { // part builder
@@ -63,12 +63,18 @@ export const G = {
   half: (r,q=16,t=Math.PI*.55) => new THREE.SphereGeometry(r,q,10,0,Math.PI*2,0,t),
 };
 export class Rig {
-  constructor(o={}) { this.root = new THREE.Group(); this.b = {}; this.pose = {}; this.mat = toon(o); this.ink = ink(o.ink); this.meshes = []; this.ribbons = []; }
-  bone(n, parent, p=[0,0,0]) { const g = new THREE.Group(); g.position.set(...p); (parent ? this.b[parent] : this.root).add(g); this.b[n]=g; g.userData.home = g.position.clone(); return g; }
+  constructor(o={}) { this.o = o; this.root = new THREE.Group(); this.b = {}; this.pose = {}; this.mat = toon(o); this.ink = ink(o.ink); this.meshes = []; this.ribbons = []; }
+  bone(n, parent, p=[0,0,0]) { const g = new THREE.Group(); g.name = n; g.position.set(...p); (parent ? this.b[parent] : this.root).add(g); this.b[n]=g; g.userData.home = g.position.clone(); return g; }
   mesh(bone, pb) { const g = pb.geo ? pb.geo() : pb, m = new THREE.Mesh(g, this.mat), o = new THREE.Mesh(g, this.ink); m.castShadow = true; this.b[bone].add(m, o); this.meshes.push(m,o); return m; }
   // blend bones toward target pose {bone:[x,y,z]}, k = 0..1
   to(pose, k) { for (const n in this.b) { const b=this.b[n], t=pose[n]||[0,0,0]; b.rotation.x+=(t[0]-b.rotation.x)*k; b.rotation.y+=(t[1]-b.rotation.y)*k; b.rotation.z+=(t[2]-b.rotation.z)*k; } }
-  dispose() { this.root.removeFromParent(); for (const m of this.meshes) m.geometry.dispose(); this.mat.dispose(); this.ink.dispose(); this.ribbons.forEach(r=>r.dispose()); }
+  // fold every part into one skinned mesh (each part follows one bone): 1 draw + 1 outline instead of ~24
+  bake() { const names=Object.keys(this.b), gs=[]; this.root.updateMatrixWorld(true); names.forEach((n,i)=>{ for(const m of [...this.b[n].children]) if(m.isMesh){ m.removeFromParent(); if(m.material!==this.mat)continue; const g=m.geometry, c=g.attributes.position.count, si=new Uint8Array(c*4), sw=new Uint8Array(c*4); for(let j=0;j<c;j++){si[j*4]=i;sw[j*4]=255;} g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4)); g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true)); gs.push(g); } });
+    this.geo=mergeGeometries(gs); gs.forEach(g=>g.dispose()); this.meshes=[]; this.skin(); return this; }
+  skin() { const bones=Object.values(this.b), sk=new THREE.Skeleton(bones,bones.map(()=>new THREE.Matrix4())); for(const mt of [this.mat,this.ink]){ const m=new THREE.SkinnedMesh(this.geo,mt); m.bind(sk,new THREE.Matrix4()); m.boundingSphere=new THREE.Sphere(new V3(0,1.4,0),3.4); m.castShadow=mt===this.mat; this.root.add(m); this.meshes.push(m); } }
+  clone() { const r=new Rig(this.o), map={}; const cp=(a,p)=>{ for(const c of a.children){ if(c.isMesh)continue; const g=new THREE.Group(); g.name=c.name; g.position.copy(c.userData.home||c.position); g.scale.copy(c.scale); g.userData.home=g.position.clone(); p.add(g); if(c.name)map[c.name]=g; cp(c,g); } }; cp(this.root,r.root); for(const n in this.b)r.b[n]=map[n]; r.root.scale.copy(this.root.scale); r.geo=this.geo; r.skin(); return r; }
+  show(v) { this.root.visible=v; for(const q of this.ribbons)q.m.visible=v; }
+  dispose() { this.root.removeFromParent(); this.ribbons.forEach(r=>r.dispose()); }
 }
 const _a=new V3(), _b=new V3(), _c=new V3();
 export class Ribbon { // verlet strip used for scarves, hair, capes
@@ -92,7 +98,7 @@ export class Ribbon { // verlet strip used for scarves, hair, capes
     for(let i=0;i<n;i++){const w=this.w*(1-this.taper*i/(n-1));P.setXYZ(i*2,p[i].x-s.x*w,p[i].y-s.y*w,p[i].z-s.z*w);P.setXYZ(i*2+1,p[i].x+s.x*w,p[i].y+s.y*w,p[i].z+s.z*w);}
     P.needsUpdate=true;
   }
-  dispose(){this.m.removeFromParent();this.g.dispose();this.mat.dispose();}
+  dispose(){this.m.removeFromParent();this.g.dispose();}
 }
 // ---------- humanoid ----------
 export function humanoid(o) {

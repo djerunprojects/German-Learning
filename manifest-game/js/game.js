@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 import { S, HALF, rnd, pick, uni } from './world.js';
 import { GODS, GOD_KEYS, BOONS, DUOS, RAR, WEAPONS, UPGRADES, BIOMES, BOSSN } from './data.js';
-import { heroRig, setWeapon, godRig, vinylGeo, stickGeo, Enemy, KINDS, POOLS, angTo, dist, adiff } from './actors.js';
+import { heroRig, setWeapon, godRig, prepare, vinylGeo, stickGeo, Enemy, KINDS, POOLS, angTo, dist, adiff } from './actors.js';
 import { POSES, toon, ink, PB, G as Geo } from './rig.js';
 const TAU=Math.PI*2, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const ALL=[...BOONS,...DUOS], BY=Object.fromEntries(ALL.map(b=>[b.id,b]));
 const KEY='yanki.v1';
-const base={applause:0,up:{},weapon:'glaive',patron:null,runs:0,wins:0,best:0,falls:0,seen:{},set:{music:.6,sfx:.7,shake:1,nums:true,assist:false,quality:1}};
+const base={applause:0,up:{},weapon:'glaive',patron:null,runs:0,wins:0,best:0,falls:0,seen:{},set:{music:.6,sfx:.7,shake:1,nums:true,fps:false,assist:false,quality:1}};
 export function loadSave(){ let s={};try{s=JSON.parse(localStorage.getItem(KEY))||{};}catch{} return {...base,...s,up:{...s.up},seen:{...s.seen},set:{...base.set,...s.set}}; }
 export class Game{
-  constructor(w,fx,au,input,ui){ Object.assign(this,{w,fx,au,in:input,ui}); this.sv=loadSave(); this.E=[];this.shots=[];this.zones=[];this.timers=[];this.inter=[];this.gods3=[]; this.mode='title'; this.stop=0;this.slow=0;this.time=0; this.vg=vinylGeo();this.sg=stickGeo(); this.pm=toon({rim:'#fff',rimK:.3}); this.pi=ink(.03);
+  constructor(w,fx,au,input,ui){ Object.assign(this,{w,fx,au,in:input,ui}); this.sv=loadSave(); this.E=[];this.shots=[];this.zones=[];this.timers=[];this.inter=[];this.gods3=[]; this.mode='title'; this.stop=0;this.slow=0;this.time=0; this.vg=vinylGeo();this.sg=stickGeo();this.vg.userData.keep=this.sg.userData.keep=1; this.pm=toon({rim:'#fff',rimK:.3}); this.pi=ink(.03);
     const sh=new THREE.Shape();sh.absarc(0,0,.62,-1.9,1.9,false);sh.absarc(-.34,0,.6,1.55,-1.55,true); this.mg=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelEnabled:false});this.mg.rotateX(-Math.PI/2); this.mm=new THREE.MeshBasicMaterial({color:new THREE.Color('#dfe4ff').multiplyScalar(1.5),side:THREE.DoubleSide});
     this.P={x:0,z:0,vx:0,vz:0,face:.78,hp:100,max:100}; this.rig=heroRig(w.scene,this.sv.weapon); this.newRun(); }
   save(){ try{localStorage.setItem(KEY,JSON.stringify(this.sv));}catch{} }
@@ -21,7 +21,7 @@ export class Game{
   get maxAmmo(){ return 2+this.up('ammo'); } get maxDash(){ return 1+this.up('dash')+this.val('pirouette'); }
   scale(){ const d=this.biome*6+Math.max(0,this.ch); return {hp:1+d*.115+this.biome*.35,dmg:1+d*.035+this.biome*.1}; }
   later(t,f){ this.timers.push({t,f}); }
-  clearRoom(){ for(const e of this.E)e.dispose();this.E.length=0;for(const s of this.shots)this.kill(s);this.shots.length=0;this.zones.length=0;this.timers.length=0;for(const i of this.inter)i.off?.();this.inter.length=0;for(const g of this.gods3)g.rig.dispose();this.gods3.length=0;this.fx.clearRoom();this.boss=null;this.pending=0;this.bossDead=false; }
+  clearRoom(){ for(const e of this.E)e.dispose();this.E.length=0;for(const s of this.shots)this.kill(s);this.shots.length=0;this.zones.length=0;this.timers.length=0;for(const i of this.inter)i.off?.();this.inter.length=0;for(const g of this.gods3)g.rig.show(false);this.gods3.length=0;this.fx.clearRoom();this.boss=null;this.pending=0;this.bossDead=false; }
   // ---------- places ----------
   place(x,z){ const P=this.P;P.x=x;P.z=z;P.vx=P.vz=0;P.st=null;P.buf=null;this.w.camT.set(x,0,z);uni.uP.value.set(x,0,z); }
   hub(){ this.clearRoom(); this.newRun(); this.mode='play';this.kind='hub';this.biome=2; this.w.build(2,'hub',1); this.biome=0; const w=this.w; this.place(4,4); this.au.level=0;this.au.biome=0;this.au.lead=true; this.w.zoom=1;
@@ -40,7 +40,7 @@ export class Game{
     const P=this.P; P.ammo=this.maxAmmo; P.dashN=this.maxDash; if(this.has('duet'))P.enc=Math.max(P.enc,50); this.ui.hud(true);
     if(c===0)this.ui.title(B.name,B.sub);
     if(this.kind==='rest'){ this.rest();return; }
-    if(this.kind==='boss'){ this.au.level=0; const k=B.boss,n=BOSSN[k]; if(P.lastGod)this.ui.say(P.lastGod,GODS[P.lastGod].boss); this.later(1.1,()=>{this.boss=this.spawn(k,-1,-1);this.boss.wait=.6;this.w.shake=1;this.au.sfx('boom');this.fx.ring(-1,-1,'#ff2f55',9,.8);this.fx.burst(-1,1,-1,'#ff2f55',60,12);this.au.level=2;this.ui.title(n[0],n[1],'boss');this.ui.bossbar(n[0]);}); return; }
+    if(this.kind==='boss'){ this.au.level=0; const k=B.boss,n=BOSSN[k]; prepare(this.w.scene,k); if(P.lastGod)this.ui.say(P.lastGod,GODS[P.lastGod].boss); this.later(1.1,()=>{this.boss=this.spawn(k,-1,-1);this.boss.wait=.6;this.w.shake=1;this.au.sfx('boom');this.fx.ring(-1,-1,'#ff2f55',9,.8);this.fx.burst(-1,1,-1,'#ff2f55',60,12);this.au.level=2;this.ui.title(n[0],n[1],'boss');this.ui.bossbar(n[0]);}); return; }
     this.au.level=1+(this.biome>0||c>1?1:0); const d=this.depth, bud=3.4+d*.62; this.waves=Array.from({length:c===0&&!this.biome?2:c>1?3:2},(_,i)=>bud*(.8+i*.22)); this.elitesLeft=c>=2?1:0; this.later(.7,()=>this.wave()); }
   wave(){ let b=this.waves.shift(); const pool=POOLS[this.biome]; let n=0; while(b>.4&&n<11){ let k=pick(pool);if(n===0&&this.depth<3)k='mute';const c=KINDS[k].cost;if(c>b+.6){if(b<1)break;continue;} b-=c;n++; const el=this.elitesLeft&&KINDS[k].cost>=1&&Math.random()<.3?(this.elitesLeft--,true):false; if(el)b-=c*.8; for(let q=0;q<(k==='mite'?2:1);q++)this.spawnAt(k,el); } }
   spawnAt(k,elite){ const s=this.w.randomSpot(this.P,5); this.fx.decal(s.x,s.z,1.1,.5,'#ff2f55',5); this.pending=(this.pending||0)+1; this.later(rnd(.25,.7),()=>{this.pending--;this.spawn(k,s.x,s.z,{elite});}); }

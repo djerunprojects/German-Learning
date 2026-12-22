@@ -12,7 +12,7 @@ export function heroRig(scene, weapon){
     torso:p=>{p.add(G.box(.035,.5,.03),'#ffd36b',{p:[0,.24,.155],glow:.9}).add(G.tor(.155,.055,18),'#ff4d6d',{p:[0,.57,0],r:[1.45,0,0]}).add(G.tor(.165,.03,18),'#c9ccff',{p:[0,-.02,0],r:[1.57,0,0]}).add(G.box(.3,.34,.12),'#1a2146',{p:[0,.3,-.17]}).add(G.cyl(.09,.09,.03,14),'#55f0e0',{p:[0,.32,-.24],r:[1.57,0,0],glow:1});},
     hair:p=>{p.add(G.half(.262,18,PI*.52),'#3a1c46',{p:[0,.215,-.02],r:[-.28,0,0]});for(let i=0;i<11;i++){const a=-1.5+i*.3;p.add(G.cone(.075,.27,6),i%4===1?'#ff4d6d':'#3a1c46',{p:[Math.sin(a)*.17,.4+Math.cos(a)*.05,-.07+Math.cos(i*2)*.09],r:[-.65+Math.sin(i*3)*.4,0,-Math.sin(a)*.95]});}p.add(G.cone(.06,.2,6),'#3a1c46',{p:[.1,.36,.2],r:[2.5,0,.4]}).add(G.cone(.06,.18,6),'#ff4d6d',{p:[-.05,.37,.21],r:[2.6,0,-.3]});
       p.add(G.tor(.255,.028,20,PI),'#f3f0ff',{p:[0,.2,-.02]});for(const x of[-1,1])p.add(G.cyl(.105,.105,.08,16),'#f3f0ff',{p:[x*.255,.19,-.02],r:[0,0,1.57]}).add(G.cyl(.075,.075,.1,16),'#55f0e0',{p:[x*.262,.19,-.02],r:[0,0,1.57],glow:1});} });
-  setWeapon(r,weapon); r.root.scale.setScalar(1.08); scene.add(r.root); r.root.updateMatrixWorld(true);
+  r.bake(); setWeapon(r,weapon); r.root.scale.setScalar(1.08); scene.add(r.root); r.root.updateMatrixWorld(true);
   r.ribbons.push(new Ribbon(scene,r.b.torso,{off:[-.08,.58,-.15],n:10,len:.15,w:.12,col:'#ff4d6d',col2:'#ffb03a',glow:.35}),new Ribbon(scene,r.b.torso,{off:[.09,.58,-.15],n:8,len:.15,w:.1,col:'#ff4d6d',col2:'#ff7a4d',glow:.3})); return r;
 }
 export function setWeapon(r,w){
@@ -35,7 +35,9 @@ export const LOOK = {
   hilal:{skin:'#f6c4a0',hair:'#3a241f',style:'waves',top:'#2b3a68',acc:'#eef0ff',leg:'#141a30',bangs:1},
   lidya:{skin:'#ffd6c8',hair:'#f3d3c6',style:'long',top:'#b596ea',acc:'#ffd6e8',leg:'#7a5cb5',beanie:'#f58fbe'},
 };
-export function godRig(scene,k){
+const gods={};
+export function godRig(scene,k){ const r=gods[k]??=makeGod(scene,k); r.show(true); return r; }
+function makeGod(scene,k){
   const L=LOOK[k], H=L.hair, col=GODS[k].col;
   const r=humanoid({ skin:L.skin, top:L.top, leg:L.leg, boot:L.acc, sole:col, soleG:1, arm:L.sleeve||L.fur||L.top, fore:L.sleeve||L.fur||(k==='hilal'||k==='esin'?L.top:L.skin), shoulder:L.fur||L.sleeve||L.top, hand:L.skin, rim:col, rimK:.8, w:.88, ink:.026, brow:H,
     torso:p=>{if(L.fur)for(let i=0;i<18;i++){const t=i/17*PI*2;p.add(G.sph(.095,8),i%3?L.fur:'#2a3568',{p:[Math.sin(t)*.2,.47+Math.cos(i*2)*.03,Math.cos(t)*.14]});}p.add(G.tor(.13,.028,20),L.belt||L.acc,{p:[0,0,0],r:[1.57,0,0],s:[1,.8,1],glow:.4}).add(G.oct(.05),col,{p:[0,.42,.14],glow:1}).add(G.tor(.1,.016,20),L.acc,{p:[0,.56,.02],r:[1.4,0,0],glow:.4});},
@@ -52,7 +54,7 @@ export function godRig(scene,k){
       if(L.bangs)for(let i=-3;i<4;i++)p.add(G.cap(.036,.1,7),H,{p:[i*.052,.315,.215-Math.abs(i)*.012],r:[.22,0,i*.06]});
       // halo crown in the goddess's motif
       const n=k==='hilal'?1:7,cu=L.hat?.14:L.beanie?.1:0; if(n===1)p.add(G.tor(.19,.03,24,PI*1.25),col,{p:[0,.56,-.1],r:[0,0,-PI*.125+PI],glow:1}); else for(let i=0;i<n;i++){const a=(i-3)*.3;p.add(k==='mina'?G.sph(.03,8):k==='lidya'?G.cone(.03,.16,6):G.oct(.045),i%2?L.acc:col,{p:[Math.sin(a)*.3,.27+cu+Math.cos(a)*.27,-.1],r:[0,0,-a],s:k==='zoktay'||k==='esin'?[.6,1.9,.6]:1,glow:1});} } });
-  scene.add(r.root); r.root.updateMatrixWorld(true); const A=(o)=>r.ribbons.push(new Ribbon(scene,r.b.head,o)); const hc=new THREE.Color(H).lerp(new THREE.Color(col),.35).getStyle();
+  r.bake(); scene.add(r.root); r.root.updateMatrixWorld(true); const A=(o)=>r.ribbons.push(new Ribbon(scene,r.b.head,o)); const hc=new THREE.Color(H).lerp(new THREE.Color(col),.35).getStyle();
   if(L.style==='pony')A({off:[0,.46,-.2],n:9,len:.1,w:.09,col:H,col2:hc,taper:.8}); else if(L.style==='long'||L.style==='sleek')for(const x of[-.1,.1])A({off:[x,-.02,-.22],n:7,len:.1,w:.12,col:H,col2:hc,taper:.45}); else if(L.style==='waves')A({off:[0,-.05,-.22],n:6,len:.1,w:.18,col:H,col2:hc,taper:.3});
   for(const x of[-.12,.12])r.ribbons.push(new Ribbon(scene,r.b.hip,{off:[x,.05,-.17],n:9,len:.13,w:.12,col:col,col2:L.acc,glow:.4,taper:.2,grav:3,wind:2})); return r;
 }
@@ -110,11 +112,16 @@ KINDS.hush={hp:9500,dmg:18,speed:4,r:1.15,h:4.8,boss:1,heavy:1,fly:.35,make(scen
       if(k===5&&g.E.length<4){ e.anim='shh';g.summon(P2?'hound':'mute',2);g.summon('mite',3);yield 1; } } } };
 export const POOLS=[['mute','mute','mite','needle','bell'],['mute','hound','needle','bell','thumper','totem','mite'],['hound','needle','bell','thumper','totem','mute','mite']];
 
+// rigs are built once per kind, then cloned and recycled, so a spawn never builds geometry mid-fight
+const tmpl={}, pool={};
+export function prepare(scene,kind,n=1){ const P=pool[kind]??=[]; while(P.length<n){ const r=take(scene,kind,true); r.show(false); P.push(r); } }
+function take(scene,kind,fresh){ let r=!fresh&&pool[kind]?.pop(); if(!r){ const K=KINDS[kind]; if(K.boss){ r=K.make(scene); r.bake(); } else r=(tmpl[kind]??=K.make(scene).bake()).clone(); scene.add(r.root); const u=r.mat.userData.u; r.base={s:r.root.scale.x,c:u.uRimC.value.clone(),k:u.uRimK.value}; }
+  const u=r.mat.userData.u; r.root.scale.setScalar(r.base.s); u.uRimC.value.copy(r.base.c); u.uRimK.value=r.base.k; u.uFlash.value=u.uDis.value=0; r.ink.uniforms.dis.value=0; for(const n in r.b){r.b[n].rotation.set(0,0,0);r.b[n].position.copy(r.b[n].userData.home);} r.show(true); return r; }
 let uid=0;
 export class Enemy{
   constructor(g,kind,x,z,o={}){ const K=this.K=KINDS[kind]; Object.assign(this,{id:uid++,g,kind,x,z,h:K.h,r:K.r,boss:!!K.boss,heavy:!!K.heavy,speed:K.speed*rnd(.92,1.08),vx:0,vz:0,kx:0,kz:0,mode:'stop',anim:'idle',at:0,t:rnd(9),face:0,wait:0,spawn:K.boss?0:.75,burnT:0,burnD:0,chill:0,frozen:0,star:0,flash:0,wind:0,touch:0,inv:0,dir:1});
     const s=g.scale(); this.elite=!!o.elite; this.max=this.hp=K.hp*(K.boss?1:s.hp)*(this.elite?2:1); this.dmg=Math.round(K.dmg*(K.boss?1:s.dmg)); if(this.elite){this.armor=this.armorMax=this.max*.5;this.h*=1.2;this.r*=1.15;}
-    this.rig=K.make(g.w.scene); g.w.scene.add(this.rig.root); if(this.elite){this.rig.root.scale.multiplyScalar(1.22);this.rig.mat.userData.u.uRimC.value.set('#ffd36b');this.rig.mat.userData.u.uRimK.value=1.6;} this.sc=this.rig.root.scale.x; this.gen=K.ai(this,g); this.u=this.rig.mat.userData.u; this.u.uFlashC.value.set('#ffffff'); this.place(0); }
+    this.rig=take(g.w.scene,kind); if(this.elite){this.rig.root.scale.multiplyScalar(1.22);this.rig.mat.userData.u.uRimC.value.set('#ffd36b');this.rig.mat.userData.u.uRimK.value=1.6;} this.sc=this.rig.root.scale.x; this.gen=K.ai(this,g); this.u=this.rig.mat.userData.u; this.u.uFlashC.value.set('#ffffff'); this.place(0); }
   push(x,z){ this.kx+=x;this.kz+=z; }
   update(dt){ const g=this.g,P=g.P; this.t+=dt;this.at+=dt;
     if(this.spawn>0){this.spawn-=dt;this.u.uDis.value=Math.max(0,this.spawn/.75);this.rig.ink.uniforms.dis.value=this.spawn>0?1:0;this.place(dt);return;}
@@ -138,5 +145,5 @@ export class Enemy{
       if(a==='wind')p={torso:[.05,-.8,0],armR:[-1.7,0,-.9],foreR:[-.7,0,0],armL:[-.6,0,.4],legR:[.3,0,0],legL:[-.3,0,0]}; else if(a==='swing'){p=POSES.swing(Math.min(1,this.at/.35),this.dir||1,1);k=30;} else if(a==='slam'){p=this.at<.8?{torso:[-.35,0,0],armR:[-2.9,0,.2],armL:[-2.9,0,-.2],legR:[-.1,0,-.2],legL:[-.1,0,.2]}:{torso:[.8,0,0],hip:[.2,0,0],head:[-.5,0,0],armR:[-1.5,0,.1],armL:[-1.5,0,-.1],legR:[-.5,0,-.2],shinR:[.7,0,0],legL:[-.5,0,.2],shinL:[.7,0,0]};k=this.at<.8?9:34;} else if(a==='cast')p={torso:[-.12,Math.sin(T*6)*.35,0],armR:[-2.4,0,-.4+Math.sin(T*6)*.6],foreR:[-.3,0,0],armL:[-1.9,0,.5-Math.sin(T*6)*.5],foreL:[-.5,0,0]}; else if(v>.6)p=POSES.run(T*this.speed*2.3); else p=POSES.idle(T);
       if(!this.boss&&(a==='idle'))p.torso=[(p.torso?.[0]||0)+.3,p.torso?.[1]||0,0]; R.to(p,1-Math.exp(-k*dt)); }
     for(const r of R.ribbons)r.update(dt); }
-  dispose(){ this.rig.dispose(); }
+  dispose(){ this.rig.show(false); (pool[this.kind]??=[]).push(this.rig); }
 }
