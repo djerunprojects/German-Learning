@@ -50,3 +50,4 @@ body.touch kbd{display:none}body.touch #bl{bottom:auto;top:62px;left:12px;transf
 @media(prefers-reduced-motion:reduce){#title .pan,.card{animation:none!important}}
 #fps{position:fixed;left:50%;top:4px;transform:translateX(-50%);font:700 14px var(--b);background:#000a;padding:1px 8px;pointer-events:none}
 body.meet #hud,body.meet #touch button{opacity:0;pointer-events:none;transition:opacity .3s}
+#big.low{top:46%}

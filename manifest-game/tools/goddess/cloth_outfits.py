@@ -46,7 +46,7 @@ def upper_paint(main,cap=None,quarter=None,counter=None,thread=None,lining=(.8,.
             col=col*(1-.42*band(d,-.0005,.0018,.0009))[:,None]; st=stitch(d,x*.7+y+z,.0034,.0052,.0008)*q; col=mix(col,thr,st*.9); return h+q*.0013+st*.0003
         if cap is not None: h=panel(z-(.172+.9*np.maximum(y-.05,0))-.5*ax*0-.010*np.cos(ax*45),cap,h)
         if counter is not None: h=panel(.022-z+.25*(y-.03)-0*ax,counter,h) if not boot else panel(np.minimum(.018-z,.085-y),counter,h)
-        if quarter is not None: h=panel(np.minimum(.030-abs(ax-.036)-0*z,np.minimum(z-.035,.150-z)) if not boot else np.minimum(.013-abs(ax-.026),np.minimum(.163-z,y-.03)),quarter,h)
+        if quarter is not None and not boot: h=panel(np.minimum(.030-abs(ax-.036)-0*z,np.minimum(z-.035,.150-z)) if not boot else np.minimum(.013-abs(ax-.026),np.minimum(.163-z,y-.03)),quarter,h)
         tg=sm(.0145,.013,ax)*sm(.078,.084,z)*sm(.156,.15,z)*(1 if not boot else 1)
         if tongue is not None: col=mix(col,tongue,tg); h=h-tg*.0022
         cr=np.sin(z*900+3*np.sin(x*90))*sm(.110,.125,z)*sm(.165,.150,z)*sm(.045,.06,y)*sm(.02,.05,ax+.03); h+=cr*.0005; col*=(1-.05*np.clip(-cr,0,1))[:,None]
@@ -141,8 +141,8 @@ def jeans_paint(base,light,hem,thread=(.72,.52,.28),fade=.75,seamx=True,wash=0.)
     return f
 def mina(o):
     tan=(.62,.42,.25); sh=footwear(o,'sneaker',upper_paint(tan,cap=(.55,.36,.20),quarter=(.50,.32,.18),counter=(.55,.36,.20),thread=(.92,.78,.58),lining=(.86,.76,.62),rough=.78,tongue=(.68,.48,.30),suede=True),sole_paint((.90,.84,.72),(.42,.28,.16),stripe=(-.006,.003,(.62,.42,.25)),grooves=(-.0005,-.0135),y0=-.034)); laces(o,(.93,.88,.78),n=3,z1=.122,bow=False)
-    t=trousers([(0,.08),(.25,.092),(.45,.092),(.62,.094),(.9,.106)],waist=.965,hem=(.074,.0),long=1.07,restr=1.05,ease=.004); drape(t,'mina_leg',[(sh[0],sh[1],.003)],frames=36,bend=2.0,tension=22,mass=.35); settle(t); t.drop((t.f['B'][:,1]>.915)[t.F].all(1));
-    o.add('trousers',t,1500,jeans_paint((.30,.45,.66),(.74,.84,.93),None,thread=(.80,.62,.36)),.72,hems=[dict(where=lambda p:p[:,1]<.3,th=.004,depth=.015)],ws=14)
+    t=trousers([(0,.08),(.25,.092),(.45,.092),(.62,.094),(.9,.106)],waist=.965,hem=(.074,.0),long=1.07,restr=1.05,ease=.004); drape(t,'mina_leg',[(sh[0],sh[1],.003)],frames=36,bend=2.0,tension=22,mass=.35); settle(t); t.drop((t.f['B'][:,1]>.897)[t.F].all(1));
+    o.add('trousers',t,1370,jeans_paint((.30,.45,.66),(.74,.84,.93),None,thread=(.80,.62,.36)),.72,hems=[dict(where=lambda p:p[:,1]<.3,th=.004,depth=.015)],ws=14)
     m=top([(.82,.034),(.90,.026),(.95,.010),(.985,.001),(1.095,.001),(1.14,.026),(1.2,.030),(1.27,.018),(1.34,.003)],back=[(.82,.026),(.90,.016),(.95,.006),(.985,.001),(1.095,.001),(1.15,.018),(1.27,.012),(1.34,.003)],
         sleeve=[(0,.058),(.1,.066),(.25,.070)],sleeve_end=.235,neck=neckV(1.322,.070,1.424),hem=.862,pin_waist=(.985,1.093),sleeve_long=1.10,resty=1.06,restx=1.05,shoulder=.004)
     drape(m,'mina_top',frames=34,bend=1.2,tension=16); settle(m)
@@ -159,10 +159,10 @@ def mina(o):
         stripe(np.where(sleeve,.235-q.sa,9),.006,.007,.012); stripe(np.where(~sleeve,y-.862,9),.0055,.006,.010)
         dd=D.dist(x,y,fr&~sleeve); col=mix(col,yel*.98,ink(dd,.0072)); col=mix(col,navy*.55,ink(dd,.0040)); col=mix(col,white,ink(dd,0)); k=ink(dd,.0072); h=h*(1-k)+k*.0011+.0005*ink(dd,0)
         shp=sm(.0,.004,.0)*0; sh=band(np.where(sleeve,q.qa[:,1]+.0-y,9),-.030,.0,.001); col,h=edgeseam(q,h,col,None,line=.6); return tone(col,q,.42,.16),h,.60-.10*k+.12*hol
-    o.add('top',m,2900,jersey,lambda i,m_,t:1.32 if m_.f['B'][m_.F[t]][:,:,2].mean()>.03 and m_.f['arm'][m_.F[t]].mean()<.4 else .92,hems=[dict(where=lambda p:(p[:,1]>1.2)&(abs(p[:,0])<.13),th=.0035,depth=.016),dict(where=lambda p:abs(p[:,0])>.18,th=.003,depth=.03,steps=(1.,)),dict(where=lambda p:(p[:,1]<.93),th=.003,depth=.03)],ws=16)
+    o.add('top',m,2560,jersey,lambda i,m_,t:1.32 if m_.f['B'][m_.F[t]][:,:,2].mean()>.03 and m_.f['arm'][m_.F[t]].mean()<.4 else .92,hems=[dict(where=lambda p:(p[:,1]>1.2)&(abs(p[:,0])<.13),th=.0035,depth=.016),dict(where=lambda p:abs(p[:,0])>.18,th=.003,depth=.03,steps=(1.,)),dict(where=lambda p:(p[:,1]<.93),th=.003,depth=.03)],ws=16)
     t.X=tuck(t.X,(m.X,m.F))
-    corset_item(o,c,800); front_lacing(o,c)
-    hem_chains(o,m,.950,.862,amt=.5)
+    corset_item(o,c,660); front_lacing(o,c)
+    hem_chains(o,m,.950,.862,amt=.30)
     surf=Surf([(m.X,m.F),(c.X,c.F),(TV,TF)])
     # belt of gold links and green stones, resting on the hips
     P,N=surf.ring(lambda a:.944+.016*np.cos(a+np.pi)-.004*np.cos(2*a),96,.004); P=hang(P,surf,.004,it=60,slack=1.0,g=.0004)[0]; Q,NN=resample(P,.053,True,N)
@@ -234,6 +234,23 @@ def fabric(col,weave=.0050,amp=.00022,rough=.72,seam=None,line=.6,trim=None,var=
         if extra: a,h,r=extra(q,a,h,r)
         return tone(a,q,dark,light),h,r
     return f
+def slip(a,outer,gap):
+    """move an inner layer under an outer one without creasing it"""
+    e,_=uedges(a.F); n=len(a.X); A=sp.csr_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
+    for g in(gap+.002,gap): a.X=a.X+smooth(tuck(a.X,outer,g,.03)-a.X,A,10,.6)
+    return tuck(a.X,outer,gap*.6,.03)
+def into_boots(o,t,deep=.018):
+    """slim the trouser ends so that they slide cleanly inside the boot shafts, and drop what is out of sight"""
+    u=o.shoes[0]; top=u.X[:,1].max(); a0=u.X[u.X[:,1]>top-.012]; c0=(a0.max(0)+a0.min(0))/2; bv=BVHTree.FromPolygons(u.X.tolist(),u.F.tolist())
+    th=np.linspace(-np.pi,np.pi,49); lim=[]
+    for a in th:
+        d=Vector((np.sin(a),0,np.cos(a))); lim.append(min((h[3] for y in np.linspace(top-deep,top-.004,6) if (h:=bv.ray_cast(Vector((c0[0],y,c0[2])),d,.2))[0] is not None),default=.05))
+    X=t.X.copy(); s_=np.sign(X[:,0]); q=np.stack([X[:,0]*s_-c0[0],X[:,2]-c0[2]],1); R=np.linalg.norm(q,axis=1); L=np.interp(np.arctan2(q[:,0],q[:,1]),th,lim)-.0045; y=X[:,1]; L=L+.35*np.maximum(y-top-.004,0); k=(y<top+.09)&(R>L); f=np.where(k,L/np.maximum(R,1e-6),1.)
+    X[:,0]=(c0[0]+q[:,0]*f)*s_; X[:,2]=c0[2]+q[:,1]*f; t.X=np.where((y<top+.09)[:,None],X,t.X); t.drop((t.X[:,1]<top-deep)[t.F].all(1))
+def mirror_leg(t,y0=.50,y1=.62):
+    """use the better draped leg (her left) for both trouser ends"""
+    from scipy.spatial import cKDTree
+    P=t.f['P0']; j=np.where(P[:,0]>.002)[0]; i=np.where((P[:,0]<-.002)&(t.f['B'][:,1]<y1))[0]; d,n=cKDTree(P[j]).query(P[i]*[-1,1,1],k=3); w=1/np.maximum(d,1e-6)**2; w/=w.sum(1,keepdims=True); k=(1-sm(y0,y1,t.f['B'][i,1]))[:,None]; print('  mirrored leg: worst match',d[:,0].max().round(4)); t.X[i]=t.X[i]*(1-k)+(t.X[j[n]]*w[...,None]).sum(1)*[-1,1,1]*k
 def tidy(o,t,m,y): # drop trouser cloth nobody can see and keep layers in order
     t.drop((t.f['B'][:,1]>y)[t.F].all(1)); t.X=tuck(t.X,(m.X,m.F))
 CHEST=lambda i,m_,t:1.28 if m_.f['B'][m_.F[t]][:,:,2].mean()>.03 and m_.f['arm'][m_.F[t]].mean()<.4 else .92
@@ -260,9 +277,9 @@ def esin(o):
         col,h=edgeseam(q,h,col,None,line=.55); return tone(col,q,.38,.26),h,r
     def track(q,a,h,r):
         d=abs(q.zo); out=(abs(q.P[:,0])>abs(q.ql[:,0]))&(q.B[:,1]<.93); k=sm(.0145,.0138,d)*out; w=sm(.0052,.0045,d)*out; a=mix(a,red,k); a=mix(a,white,w); h=h*(1-k)+k*(.0008+.0005*w); pi=band(d,.0,.0,.001); return a,h,r-.12*k
-    o.add('trousers',t,1550,fabric((.070,.066,.090),.0046,.00016,.58,None,line=.55,extra=track,light=.22),.72,hems=[trouser_hem()],ws=14); o.add('top',m,2900,jersey,CHEST,hems=[NECK,dict(where=lambda p:abs(p[:,0])>.18,th=.003,depth=.03,steps=(1.,)),HEM(.9)],ws=16); tidy(o,t,m,.905)
+    o.add('trousers',t,1550,fabric((.070,.066,.090),.0046,.00016,.58,None,line=.55,extra=track,light=.22),.72,hems=[trouser_hem()],ws=14); o.add('top',m,2900,jersey,CHEST,hems=[NECK,dict(where=lambda p:abs(p[:,0])>.18,th=.003,depth=.03,steps=(1.,)),HEM(.9)],ws=16); tidy(o,t,m,.876)
     # mesh sleeves and fingerless gloves
-    a=top([(.8,.0),(1.4,0)],sleeve=[(0,.0),(.5,.0)],sleeve_end=.452,sleeve_long=1.16,restx=1.06,hem=.9); a.split(np.minimum(a.f['sa']-.185,a.f['arm']-.5),keep=True); a.f['P0']=a.f['P0']+vnormals(a.f['P0'],a.F)*.0015; a.pin=np.where(a.boundary,.9,.0); drape(a,'esin_slv',frames=26,bend=.35,tension=14,mass=.15); settle(a)
+    a=top([(.8,.0),(1.4,0)],sleeve=[(0,.0),(.5,.0)],sleeve_end=.452,sleeve_long=1.16,restx=1.06,hem=.9); a.split(np.minimum(a.f['sa']-.185,a.f['arm']-.5),keep=True); a.f['P0']=a.f['P0']+vnormals(a.f['P0'],a.F)*.0015; a.pin=np.where(a.boundary,.9,.0); drape(a,'esin_slv',frames=26,bend=.35,tension=14,mass=.15); settle(a); a.X=slip(a,(m.X,m.F),.0045)
     def net(q):
         ang=np.arctan2(q.P[:,1]-q.qa[:,1],q.P[:,2]-q.qa[:,2])*.040; u,v=(ang+q.sa)/.0075,(ang-q.sa)/.0075; g=np.minimum(abs(frac(u)-.5),abs(frac(v)-.5)); hole=sm(.10,.22,g); col=mix(np.tile(np.array((.055,.05,.07)),(len(u),1)),np.array((.26,.17,.17)),hole*.75); h=-hole*.0004; col,h=edgeseam(q,h,col,None,line=.6); return tone(col,q,.35,.2),h,.62-.1*hole
     o.add('sleeve',a,620,net,.85,ws=6); gloves(o,(.050,.046,.064),accent=red)
@@ -306,7 +323,7 @@ def hilal(o):
 # ---------------------------------------------------------------- sueda
 def sueda(o):
     cream=(.90,.84,.73); sh=footwear(o,'boot',upper_paint(cream,cap=None,quarter=(.86,.79,.67),counter=(.84,.77,.65),thread=(.66,.55,.40),lining=(.96,.93,.86),rough=.70,boot=True,suede=True),sole_paint((.88,.82,.70),(.55,.42,.28),stripe=None,grooves=(-.0105,),y0=-.054),top=.175); laces(o,(.72,.58,.40),n=3,z1=.122,bow=False)
-    t=trousers([(0,.08),(.25,.090),(.45,.092),(.62,.096),(.9,.110)],waist=.965,hem=(.076,.0),long=1.07,restr=1.05,ease=.004); drape(t,'sueda_leg',[(sh[0],sh[1],.003)],frames=36,bend=2.0,tension=22,mass=.35); settle(t)
+    t=trousers([(0,.08),(.25,.090),(.45,.092),(.62,.096),(.9,.110)],waist=.965,hem=(.076,.0),long=1.07,restr=1.05,ease=.004); drape(t,'sueda_leg',[(sh[0],sh[1],.003)],frames=36,bend=2.0,tension=22,mass=.35); settle(t); mirror_leg(t)
     m=top([(.84,.002),(1.1,.002),(1.2,.003),(1.34,.002)],sleeve=[(0,.040),(.12,.042),(.24,.040),(.36,.034),(.46,.026)],sleeve_end=.458,neck=crew(1.448,1.462),hem=.93,sleeve_long=1.17,restx=1.03,neck_ease=.004,cuff=(.014,.030)); m.pin=np.maximum(m.pin,sm(1.19,1.15,m.f['B'][:,1])*(m.f['arm']<.4)); drape(m,'sueda_top',frames=32,bend=.35,tension=16,mass=.18); settle(m)
     def marble(q):
         P=q.P; w=noise(P,7,3,2)-.5; v=noise(P+w[:,None]*.10,13,4,1); r1=np.exp(-((v-.5)/.028)**2); r2=np.exp(-((noise(P+w[:,None]*.08,21,3,5)-.52)/.022)**2); col=mix(np.tile(np.array((.235,.145,.105)),(len(v),1)),np.array((.42,.28,.20)),sm(.35,.68,v)); col=mix(col,np.array((.62,.46,.34)),r1*.55); col=mix(col,np.array((.15,.085,.065)),r2*.45); g=np.abs(frac(q.s/.0045)-.5)+np.abs(frac(q.t/.0045)-.5); h=-sm(.3,.1,g)*.00012; col=col*(1-.08*sm(.35,.1,g))[:,None]
@@ -335,7 +352,7 @@ def sueda(o):
 # ---------------------------------------------------------------- zoktay
 def zoktay(o):
     blk=np.array((.050,.052,.066)); blue=np.array((.16,.52,1.)); sh=footwear(o,'boot',upper_paint((.062,.062,.075),cap=(.085,.085,.10),quarter=(.050,.050,.062),counter=(.085,.085,.10),thread=(.30,.34,.44),lining=(.10,.10,.14),rough=.34,boot=True,grain=.0003),sole_paint((.070,.070,.082),(.05,.05,.06),stripe=(-.0095,.0022,(.16,.46,.95)),grooves=(-.0105,-.020),y0=-.054,rough=.5),top=.285,ntri=(640,290),dens=(1.2,1.05)); boot_kit(o)
-    t=trousers([(0,0),(.9,0)],waist=1.0,hem=.215,cut=.215,long=1.0,ease=.0065,restr=1.05); t.f['rest'][:,1]-=np.clip(.78-t.f['B'][:,1],0,1)*.10; t.pin=np.maximum(t.pin,sm(.25,.225,t.f['B'][:,1])*.9); drape(t,'zoktay_leg',frames=34,bend=.55,tension=18,mass=.25); settle(t); t.X=tuck(t.X,(np.r_[o.shoes[0].X,o.shoes[0].X*[-1,1,1]],np.r_[o.shoes[0].F,o.shoes[0].F[:,::-1]+len(o.shoes[0].X)]),.003)
+    t=trousers([(0,0),(.9,0)],waist=1.0,hem=.215,cut=.215,long=1.0,ease=.0065,restr=1.05); t.f['rest'][:,1]-=np.clip(.78-t.f['B'][:,1],0,1)*.10; t.pin=np.maximum(t.pin,sm(.25,.225,t.f['B'][:,1])*.9); drape(t,'zoktay_leg',frames=34,bend=.55,tension=18,mass=.25); settle(t); into_boots(o,t)
     m=top([(.88,.009),(.97,.005),(1.04,.005),(1.14,.010),(1.2,.010),(1.34,.004)],sleeve=[(0,.047),(.24,.045),(.46,.034)],sleeve_end=.45,neck=crew(1.452,1.464),hem=.925,sleeve_long=1.10,resty=1.03,restx=1.03,neck_ease=.008,cuff=(.012,.032)); m.pin=np.maximum(m.pin,sm(.955,.945,m.f['B'][:,1])*.7); drape(m,'zoktay_top',frames=32,bend=.8,tension=20,mass=.25); settle(m)
     def panel(q):
         P=q.P; y=q.B[:,1]; x=abs(P[:,0]); sl=q.ah<=0; fr=P[:,2]>ZC(y); wst=ip(y,[.92,1.04,1.15,1.25,1.35],[1.08,.86,1.05,1.12,1.0]); L1=np.where(~sl&(y<1.40),x-np.where(fr,.057,.05)*wst,9); L2=np.where(~sl&(y<1.24),(abs(np.arctan2(P[:,0],P[:,2]-ZC(y)))-np.pi/2)*.115-.02,9); L3=np.where(~sl&fr&(y>1.2),(y-1.300)-.35*(x-.05),9)*(1); n=noise(P,14,3); lt=leather(P,230); inner=sm(-.0004,.0004,-L1)*(~sl)*(y<1.4); col=np.tile(blk,(len(x),1))*(.9+.25*n)[:,None]; col=mix(col,np.array((.078,.080,.100))*(1+.3*(rib(y*1.0,.0075)-.5))[:,None],inner*fr); h=(lt-.5)*.00016*(1-inner)+inner*fr*rib(y,.0075)*.0004
@@ -347,8 +364,7 @@ def zoktay(o):
     o.add('trousers',t,1650,fabric((.064,.064,.080),.0048,.00022,.66,None,line=.6,extra=pant,light=.26),.80,ws=4); o.add('top',m,2250,panel,lambda i,m_,t_:1.25 if m_.f['B'][m_.F[t_]][:,:,2].mean()>.03 and m_.f['arm'][m_.F[t_]].mean()<.4 else .78,hems=[NECK,CUFF(.002,.014),HEM(.95)],ws=6); tidy(o,t,m,.985)
     surf=Surf([(m.X,m.F)]); zip_strip(o,surf,.930,1.415,tape=(.035,.036,.048),n=34); legs=Surf([(t.X,t.F)]); allS=Surf([(m.X,m.F),(t.X,t.F),(TV,TF)])
     # belt
-    P,N=legs.ring(lambda a:.905-.006*np.cos(a),44,.0022); P=smooth_ring(P,2); q,f,u=ribbon(P,N,[(-.0135,-.0012),(-.0125,.0022),(.0125,.0022),(.0135,-.0012)],True); f,u=face_out(q,f,u,N[0],P[0]); bl=Hard(q,f); bl.f['ac']=np.tile([-1.,-.9,.9,1.],44); bl.f['al']=np.repeat(np.arange(44)/44*.95,4)
-    t.X=tuck(t.X,(q,f),.002,.012)
+    P,N=legs.ring(lambda a:.905-.006*np.cos(a),44,.0046); P=smooth_ring(P,2); q,f,u=ribbon(P,N,[(-.0135,-.0012),(-.0125,.0022),(.0125,.0022),(.0135,-.0012)],True); f,u=face_out(q,f,u,N[0],P[0]); bl=Hard(q,f); bl.f['ac']=np.tile([-1.,-.9,.9,1.],44); bl.f['al']=np.repeat(np.arange(44)/44*.95,4)
     def lea(q_): a=np.tile(np.array((.075,.070,.082)),(len(q_.ac),1)); lt=leather(q_.X,300); st=stitch(1-abs(q_.ac),q_.al,.28,.0062,.06); return mix(a*(.85+.3*lt)[:,None],(.42,.46,.58),st*.8),(lt-.5)*.0003+st*.0003,.38+.1*lt
     o.add('belt',bl,None,lea,.8,uv=u,ws=0); bs=Surf([(bl.X,bl.F)]); p,n=bs.front(0,.899,.0018); o.bits.add(*torus(p,n,1,.0024,10,4,sx=.020,sy=.0165),'silver',SILVER); o.bits.add(*charm(BOLT,p+n*.002,n,.0135,.004,bevel=.7),'silver',(.75,.88,1.),emit=.35,at=p)
     for a in np.linspace(.45,2*np.pi-.45,11): d=np.array([np.sin(a),0,np.cos(a)]); h=bs.ray(np.array([0,.905-.006*np.cos(a),ZC0(.905)])+d*.4,-d); o.bits.add(*cone(h[0],h[1],.0052,.0062,5),'silver',SILVER)
@@ -373,16 +389,16 @@ def boot_kit(o,col=(.06,.06,.075),metal=SILVER,ys=(.150,.235),laced=True,stars=F
     S_=on_shoe(o); b=o.bits; k0=len(b.p)
     for y in ys:
         P=[];N=[]
-        for a in np.linspace(0,2*np.pi,14,endpoint=False): d=np.array([np.sin(a),0,np.cos(a)]); h=S_.ray(np.array([.163,y,.022])+d*.2,-d); P.append(h[0]);N.append(nrm(h[1]*[1,.4,1]))
-        q,f,u=ribbon(smooth_ring(np.array(P),1),N,[(-.0095,-.0008),(-.0085,.0028),(.0085,.0028),(.0095,-.0008)],True); f,u=face_out(q,f,u,N[0],P[0]); w='calf_l' if y>.14 else [('foot_l',.55),('calf_l',.45)]; b.add(q,f,'gloss' ,col,bone=w)
-        d=nrm(np.array([.85,0,.55])); h=S_.ray(np.array([.163,y,.022])+d*.2,-d); n=nrm(h[1]*[1,.3,1]); p=h[0]+n*.0042
+        for a in np.linspace(0,2*np.pi,18,endpoint=False): d=np.array([np.sin(a),0,np.cos(a)]); h=S_.ray(np.array([.163,y,.022])+d*.2,-d); P.append(h[0]);N.append(nrm(h[1]*[1,.4,1]))
+        q,f,u=ribbon(smooth_ring(np.array(P),1),N,[(-.0095,-.0002),(-.0085,.0050),(.0085,.0050),(.0095,-.0002)],True); f,u=face_out(q,f,u,N[0],P[0]); w='calf_l' if y>.14 else [('foot_l',.55),('calf_l',.45)]; b.add(q,f,'gloss' ,col,bone=w)
+        d=nrm(np.array([.85,0,.55])); h=S_.ray(np.array([.163,y,.022])+d*.2,-d); n=nrm(h[1]*[1,.3,1]); p=h[0]+n*.0062
         if stars: b.add(*charm(star(5,.48),p,n,.0125,.005,bevel=.62),'silver',metal,emit=.06,bone=w)
         else: b.add(*torus(p,n,1,.0018,7,3,sx=.0098,sy=.0125),'silver',metal,bone=w); b.add(*tube([p-[0,.0115,0]*np.array([1,1,1.]),p+[0,.0115,0]],.0013,3,normals=[n,n]),'silver',metal,bone=w)
     b.mirror(k0)
 # ---------------------------------------------------------------- lidya
 def lidya(o):
     pink=np.array((.96,.55,.74)); sh=footwear(o,'boot',upper_paint((.95,.52,.72),cap=(.98,.64,.80),quarter=(.90,.42,.66),counter=(.90,.42,.66),thread=(1.,.86,.93),lining=(.98,.86,.92),rough=.28,boot=True),sole_paint((.99,.90,.95),(.85,.40,.62),stripe=(-.0095,.0024,(.95,.45,.70)),grooves=(-.0105,-.024),y0=-.054),top=.18); boot_kit(o,(.90,.40,.65),ys=(.112,),stars=True)
-    t=trousers([(0,.08),(.25,.092),(.45,.094),(.62,.099),(.9,.114)],waist=.965,hem=(.088,-.014),long=1.07,restr=1.06,ease=.004); drape(t,'lidya_leg',[(sh[0],sh[1],.003)],frames=36,bend=1.4,tension=20,mass=.32); settle(t)
+    t=trousers([(0,.08),(.25,.092),(.45,.094),(.62,.099),(.9,.114)],waist=.965,hem=(.088,-.014),long=1.07,restr=1.06,ease=.004); drape(t,'lidya_leg',[(sh[0],sh[1],.003)],frames=36,bend=1.4,tension=20,mass=.32); settle(t); mirror_leg(t)
     m=top([(.82,.022),(.90,.030),(1.0,.022),(1.08,.022),(1.14,.028),(1.2,.031),(1.27,.022),(1.34,.007)],back=[(.82,.018),(.90,.020),(1.0,.018),(1.10,.020),(1.2,.018),(1.27,.014),(1.34,.007)],side=[(.82,.016),(.90,.020),(1.0,.014),(1.08,.017),(1.2,.027),(1.27,.022),(1.34,.007)],sleeve=[(0,.060),(.12,.066),(.24,.064),(.36,.062),(.43,.042),(.47,.036)],sleeve_end=.458,neck=neckV(1.338,.066,1.420),hem=.838,sleeve_long=1.12,resty=1.06,restx=1.04,shoulder=.006,cuff=(.026,.040))
     y=m.f['B'][:,1]; m.pin=np.maximum(m.pin,sm(.878,.868,y)*.75); drape(m,'lidya_top',frames=36,bend=3.0,tension=18,mass=.45); settle(m,gap=.004); lil,flk=np.array((.70,.55,.86)),np.array((.95,.92,.94)); cols=np.array([(.99,.83,.35),(.98,.50,.70),(.97,.95,.97),(.42,.80,.95)])
     def knitted(q):
@@ -390,16 +406,16 @@ def lidya(o):
         bandm=np.maximum(sl*sm(.4315,.4325,q.sa),(~sl)*sm(.8790,.8780,y)); rb=rib(np.where(sl,np.arctan2(P[:,2]-q.qa[:,2],y-q.qa[:,1])*.045,q.s),.0098); h=(h0*.0034)*(1-bandm)+bandm*(rb*.0030); fz=noise2(a,b_,700,2,4)-.5; sh_=np.where(bandm>.5,.50+.55*rb,.50+.58*np.clip(h0,0,1)); col=mix(col,np.array((.93,.56,.78)),bandm*.85)*np.clip(sh_,0,1.06)[:,None]*(1+.18*fz)[:,None]; g=sm(.0028,.0004,q.d)*(q.d<.003); col=col*(1-.25*g)[:,None]; return tone(col,q,.25,.10),h+fz*.0003,.88+.08*fz
     def cord(q,a,h,r):
         th=np.arctan2(q.zo,(abs(q.P[:,0])-abs(q.ql[:,0]))); w=rib(q.s,.0072); fl=sm(.0,.05,q.B[:,1]*0+.05); a=a*(.70+.42*w)[:,None]; return a,h+w*.0009,r
-    o.add('trousers',t,1550,fabric((.42,.20,.62),.0050,.00010,.70,(.72,.50,.90),line=.6,extra=cord,light=.18),.74,hems=[trouser_hem(.004)],M=(0,.35,0,.5),ws=14); o.add('top',m,2750,knitted,lambda i,m_,t_:1.15 if m_.f['arm'][m_.F[t_]].mean()<.4 else .95,hems=[CUFF(.005,.02),dict(where=lambda p:p[:,1]<.9,th=.005,depth=.03)],M=(0,.55,0,.5),ws=16); tidy(o,t,m,.905)
+    o.add('trousers',t,1340,fabric((.42,.20,.62),.0050,.00010,.70,(.72,.50,.90),line=.6,extra=cord,light=.18),.74,hems=[trouser_hem(.004)],M=(0,.35,0,.5),ws=14); o.add('top',m,2420,knitted,lambda i,m_,t_:1.15 if m_.f['arm'][m_.F[t_]].mean()<.4 else .95,hems=[CUFF(.005,.02),dict(where=lambda p:p[:,1]<.9,th=.005,depth=.03)],M=(0,.55,0,.5),ws=16); tidy(o,t,m,.876)
     # fuzzy collar
     C,N,O=edge_curve(m,lambda p:(p[:,1]>1.25)&(abs(p[:,0])<.14)); C,O=resample(C,.0155,True,O); N=np.array([Surf([(m.X,m.F)]).near(c,.05)[1] for c in C]); C=smooth_ring(C,2)+O*.002+N*.004; q,f=tube(C,.0125,7,closed=True,normals=N); col=Hard(q,f); n_=len(C); ii=np.arange(n_*7).reshape(n_,7); col.seams={tuple(sorted((int(ii[i,5]),int(ii[(i+1)%n_,5])))) for i in range(n_)}|{tuple(sorted((int(ii[0,j]),int(ii[0,(j+1)%7])))) for j in range(7)}
     def fur(q): v=noise(q.X,190,3); w=noise(q.X,60,2); return np.array((.99,.62,.80))*(.62+.62*v+.15*w)[:,None],(v-.5)*.0045,.95+0*v
     o.add('collar',col,None,fur,1.1,M=(0,1,0,.5),ws=0); rng=np.random.default_rng(9)
-    for k,(d,cnt,L_) in enumerate(((N*.5+O*.2,70,.013),(N*.2-O*1.,85,.014),(N*.8-O*.4,70,.014))): fringe(o.bits,C+nrm(d)*.0110,nrm(d+N*.3),nrm(d),L_*.8,.0013,cnt,(1.,.62,.80),rng,closed=True,spread=.9,lift=.3,sheen=.5)
-    surf=Surf([(m.X,m.F),(col.X,col.F),(TV,TF)]); P,N=necklace(o,surf,1.262,width=.060,r=.004,it=150); chain(o.bits,P,N,L=.0195,wd=.0052,r=.0018,a=6,b=3,closed=True,col=SILVER,plain=lambda p_:p_[2]<.045); i=int(np.argmin(P[:,1])); p=P[i]+N[i]*.004; b=o.chain('pend',[p,p+[0,-.014,.002],p+[0,-.056,.004]],'spine_03',radius=.007); o.bits.add(*torus(p-[0,.004,0],(1,0,0),.005,.0014,6,3),'silver',SILVER,bone=b[0]); sp_=np.array([(-.55,1),(-.85,.55),(0,-1.6),(.85,.55),(.55,1)]); o.bits.add(*charm(sp_,p-[0,.026,-.002],nrm(N[i]*[0,.2,1]),.0165,.008,bevel=.5),'silver',SILVER,emit=.05,bone=b[1])
-    P,N=necklace(o,surf,1.305,width=.052,r=.0036,it=130); chain(o.bits,P,N,L=.0150,wd=.0040,r=.0014,a=6,b=3,closed=True,col=SILVER,plain=lambda p_:p_[2]<.05); i0=int(np.argmin(P[:,1])); per=np.linalg.norm(np.roll(P,-1,0)-P,axis=1).mean()
+    for k,(d,cnt,L_) in enumerate(((N*.5+O*.2,26,.013),(N*.2-O*1.,40,.014),(N*.8-O*.4,30,.014))): fringe(o.bits,C+nrm(d)*.0110,nrm(d+N*.3),nrm(d),L_*.8,.0013,cnt,(1.,.62,.80),rng,closed=True,spread=.9,lift=.3,sheen=.5)
+    surf=Surf([(m.X,m.F),(col.X,col.F),(TV,TF)]); P,N=necklace(o,surf,1.262,width=.060,r=.004,it=150); chain(o.bits,P,N,L=.0245,wd=.0058,r=.0018,a=5,b=3,closed=True,col=SILVER,plain=lambda p_:p_[2]<.045); i=int(np.argmin(P[:,1])); p=P[i]+N[i]*.004; b=o.chain('pend',[p,p+[0,-.014,.002],p+[0,-.056,.004]],'spine_03',radius=.007); o.bits.add(*torus(p-[0,.004,0],(1,0,0),.005,.0014,6,3),'silver',SILVER,bone=b[0]); sp_=np.array([(-.55,1),(-.85,.55),(0,-1.6),(.85,.55),(.55,1)]); o.bits.add(*charm(sp_,p-[0,.026,-.002],nrm(N[i]*[0,.2,1]),.0165,.008,bevel=.5),'silver',SILVER,emit=.05,bone=b[1])
+    P,N=necklace(o,surf,1.305,width=.052,r=.0036,it=130); chain(o.bits,P,N,L=.0200,wd=.0044,r=.0014,a=5,b=3,closed=True,col=SILVER,plain=lambda p_:p_[2]<.05); i0=int(np.argmin(P[:,1])); per=np.linalg.norm(np.roll(P,-1,0)-P,axis=1).mean()
     for ds in(.034,-.034): i=(i0+int(round(ds/per)))%len(P); o.bits.add(*charm(HEART,P[i]-[0,.013,0]+N[i]*.004,nrm(N[i]*[1,.2,1]+[0,0,.3]),.0105,.0055),'silver',(1.,.86,.93),at=P[i])
-    beanie(o,rng); hem_chains(o,m,.955,.838,amt=.45)
+    beanie(o,rng); hem_chains(o,m,.955,.838,amt=.30)
 def beanie(o,rng):
     V=np.load(S+'/g3/data/base_lidya.npz')['V'][BI]; hs=Surf([(V,tri(BF))]); c=np.array([0,1.60,.030]); n=96; Hrim=lambda a:1.582+.026*(np.cos(a)*.5+.5)-.030*(np.sin(a/1.0)**2)*0-.036*(.5-.5*np.cos(a)); a=np.linspace(0,2*np.pi,n,endpoint=False)+np.pi; R=40; rows=np.zeros((R,n,3)); base=np.zeros((R,n))
     e0=np.array([np.arctan2(Hrim(x)-c[1],.095) for x in a]); E=[e0+(np.pi/2-.02-e0)*(i/(R-1))**.92 for i in range(R)]
@@ -417,7 +433,7 @@ def beanie(o,rng):
     cut=4+int(.205*R); se={tuple(sorted((int(idx[cut,j]),int(idx[cut,(j+1)%n])))) for j in range(n)}|{tuple(sorted((int(idx[i,0]),int(idx[i+1,0])))) for i in range(L-1)}|{tuple(sorted((int(idx[i,j]),int(idx[i+1,j])))) for i in range(cut,L-1) for j in(n//4,n//2,3*n//4)}|{(int(idx[-1,j]),ap) for j in(0,n//4,n//2,3*n//4)}; m.seams=se
     def croc(q):
         th=np.arctan2(q.cx,q.cz); s_=th*.112; crown=sm(.198,.205,q.tt); wd=2*np.pi*.112/32; h1,r_=shell(s_+np.pi*.112,q.al,wd,.0150); rb=rib(s_,2*np.pi*.112/76); fz=noise(q.X,420,2)-.5; h=crown*h1*.0040+(1-crown)*(rb*.0024); sh_=crown*(.46+.58*np.clip(h1,0,1))+(1-crown)*(.58+.46*rb); alt=(r_%2)*.5; col=mix(np.tile(np.array((.97,.56,.76)),(len(th),1)),np.array((.86,.58,.90)),alt*.8*crown); col=mix(col,np.array((.99,.70,.84)),(1-crown)*.6)*np.clip(sh_,0,1.05)[:,None]*(1+.22*fz)[:,None]; col=col*(1-.45*sm(-.006,-.03,q.tt))[:,None]; return col,h+fz*.0003,.88+.1*fz
-    hw=lambda X:np.eye(len(BN))[np.full(len(X),B['head'])]; o.add('beanie',m,1250,croc,1.15,weights=hw,M=(0,.55,0,.5),ws=0)
+    hw=lambda X:np.eye(len(BN))[np.full(len(X),B['head'])]; o.add('beanie',m,980,croc,1.15,weights=hw,M=(0,.55,0,.5),ws=0)
     sf=Surf([(m.X,m.F)]); at=lambda ang,y,o_=0.:(lambda d:(lambda h:(h[0]+h[1]*o_,h[1]))(sf.ray(np.array([0,y,.03])+d*.3,-d)))(np.array([np.sin(ang),0,np.cos(ang)])); rim=lambda ang:Hrim(ang)
     # spikes round the brim, star in front, two swags of chain
     for k,ang in enumerate(np.linspace(-2.5,2.5,17)):
@@ -427,7 +443,7 @@ def beanie(o,rng):
     for s_ in(1,-1):
         A=np.linspace(.16,1.35,20)*s_; C=[];N=[]
         for i,x in enumerate(A): y=rim(x)+.022-.015*np.sin(np.pi*i/19); d=np.array([np.sin(x),0,np.cos(x)]); h=sf.ray(np.array([0,max(y,rim(x)+.002),.03])+d*.3,-d); q=h[0]+h[1]*.0045; q[1]=y; C.append(q);N.append(h[1])
-        chain(o.bits,np.array(C),np.array(N),L=.0190,wd=.0044,r=.0014,a=6,b=3,col=SILVER,bones=lambda i,q:'head')
+        chain(o.bits,np.array(C),np.array(N),L=.0235,wd=.0048,r=.0014,a=5,b=3,col=SILVER,bones=lambda i,q:'head')
         x=1.35*s_; p,n_=at(x,rim(x)+.006,.006); L_=.200; pts=[p+np.array([s_*.004*i,-L_/4*i,.004*i]) for i in range(5)]; b=o.chain('dl' if s_>0 else 'dr',pts,'head',radius=.007,stiffness=.04,damping=.16)
         for off,ln in(((0,0,0),1.),((0,.004,-.013),.62)):
-            C=np.linspace(pts[0],pts[0]+(pts[-1]-pts[0])*ln,20)+np.array(off); chain(o.bits,C,np.tile([s_*1.,0,.3],(20,1)),L=.0195,wd=.0046,r=.0015,a=6,b=3,col=SILVER,bones=lambda i,q,b=b,y0=pts[0][1]:b[int(np.clip((y0-q[1])/(L_/4),0,3))]); q=C[-1]; o.bits.add(*charm(HEART if ln==1 else star(5,.45),q-[0,.011,0],(s_*.6,0,.8),.0105,.005),'silver',(1.,.88,.94),emit=.05,bone=b[int(np.clip((pts[0][1]-q[1]-.001)/(L_/4),0,3))])
+            C=np.linspace(pts[0],pts[0]+(pts[-1]-pts[0])*ln,20)+np.array(off); chain(o.bits,C,np.tile([s_*1.,0,.3],(20,1)),L=.0250,wd=.0050,r=.0015,a=5,b=3,col=SILVER,bones=lambda i,q,b=b,y0=pts[0][1]:b[int(np.clip((y0-q[1])/(L_/4),0,3))]); q=C[-1]; o.bits.add(*charm(HEART if ln==1 else star(5,.45),q-[0,.011,0],(s_*.6,0,.8),.0105,.005),'silver',(1.,.88,.94),emit=.05,bone=b[int(np.clip((pts[0][1]-q[1]-.001)/(L_/4),0,3))])

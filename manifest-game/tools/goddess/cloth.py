@@ -176,11 +176,14 @@ def hide(o,A):
     trunk=np.isin(np.arange(len(P)),BI)&(P[:,1]>.12)&(P[:,1]<1.285)&(weights_of(BW,['upperarm','lowerarm','hand','thumb','index','middle','ring','pinky'])<.35)&(abs(P[:,0])<.21)
     foot=(P[:,1]<.10)&np.isin(np.arange(len(P)),BI); hid|=foot; foot=foot|trunk; hid|=trunk
     e=np.unique(np.sort(edges(bf),1),axis=0); 
+    nk=(P[:,1]>1.27)&(abs(P[:,0])<.15)
     for _ in range(3): v=~hid; bad=np.zeros(len(P),bool); bad[e[v[e[:,0]],1]]=True; bad[e[v[e[:,1]],0]]=True; hid&=~bad|foot
-    cov=np.zeros(len(P),bool); src=BI[P[BI][:,1]<1.50]
-    for i in src: cov[i]=sum(t.ray_cast(Vector(P[i]-N[i]*.02),Vector(nrm(N[i]+j*.45)),.12)[0] is not None for j in jit)>=7
+    cov=np.zeros(len(P),bool); src=BI[P[BI][:,1]<1.50]; i_=np.arange(48)+.5; z_=1-i_/48*.97; a_=i_*2.39996; Dh=np.stack([np.sqrt(1-z_*z_)*np.cos(a_),np.sqrt(1-z_*z_)*np.sin(a_),z_],1)
+    for i in src: # nobody can see it: rays into the open run into cloth
+        h_=np.array([0,1.,0]) if abs(N[i][1])<.9 else np.array([1.,0,0]); x_=nrm(np.cross(h_,N[i])); y_=np.cross(N[i],x_); p=Vector(P[i]-N[i]*.004)
+        cov[i]=sum(t.ray_cast(p,Vector(x_*d[0]+y_*d[1]+N[i]*d[2]),.6)[0] is None for d in Dh)<=4 or sum(t.ray_cast(Vector(P[i]-N[i]*.02),Vector(nrm(N[i]+j*.45)),.12)[0] is not None for j in jit)>=8
     from scipy.sparse.csgraph import dijkstra
-    bare=np.setdiff1d(src,np.where(cov)[0]); n=len(P); L=np.linalg.norm(P[e[:,0]]-P[e[:,1]],axis=1)+1e-7; G=sp.csr_matrix((np.r_[L,np.full(len(bare),1e-7)],(np.r_[e[:,0],np.full(len(bare),n)],np.r_[e[:,1],bare])),(n+1,n+1)); hid|=cov&(dijkstra(G,directed=False,indices=n)[:n]>.022)
+    bare=np.setdiff1d(src,np.where(cov)[0]); n=len(P); L=np.linalg.norm(P[e[:,0]]-P[e[:,1]],axis=1)+1e-7; G=sp.csr_matrix((np.r_[L,np.full(len(bare),1e-7)],(np.r_[e[:,0],np.full(len(bare),n)],np.r_[e[:,1],bare])),(n+1,n+1)); hid|=cov&(dijkstra(G,directed=False,indices=n)[:n]>.020+.02*((P[:,1]>1.27)&(abs(P[:,0])<.15)))
     for a in o.pmods_hide if hasattr(o,'pmods_hide') else []: hid=a(hid)
     np.save(G3+f'parts/{o.k}_hide.npy',hid); log(o.k,'hidden body vertices',hid.sum(),'of',len(BI))
 def check(k):

@@ -66,7 +66,7 @@ def texture():
         if n=='cap':
             # opaque mat of strands whose top edge (hairline) breaks up into fine baby hairs
             N=1100; X=np.repeat(rng.uniform(1,w-1,(N,1)),h,1)+6*np.sin(np.linspace(0,3,h)[None]*rng.uniform(.6,1.4,(N,1))+rng.uniform(0,6,(N,1)))
-            t=np.linspace(0,1,h)[None]; st=.01+.33*rng.uniform(0,1,(N,1))**.43
+            t=np.linspace(0,1,h)[None]; st=.01+.33*rng.uniform(0,1,(N,1))**.47
             W=2.4*rng.uniform(.6,1.2,(N,1))*sm(0,.08,t-st)*(t>st); W=np.where((t>st)&(W<.6),.6,W)
             dep=np.sort(rng.uniform(0,1,N)); _paint(R,g,B,A,X,W,.35+.45*rng.uniform(0,1,N),.55+.45*dep,rng.uniform(0,1,N),0,h,ss)
             A[int(h*.42):]=1
@@ -142,6 +142,16 @@ class Body:
         sh=P.shape; P=P.reshape(-1,3).copy(); dist=np.broadcast_to(dist,sh[:-1]).ravel()
         for _ in range(it):
             d,n=s.exact(P); P+=n*(dist-d).clip(0)[:,None]
+        return P.reshape(sh)
+    def outer(s,P,gap):
+        """push points radially out to at least gap over the outermost skin seen from the front"""
+        sh=P.shape; P=P.reshape(-1,3).copy()
+        for i in range(len(P)):
+            v=P[i]-C0; r=np.linalg.norm(v); d=v/r
+            for t in s.trees():
+                h=t.ray_cast((C0+d*.3).tolist(),(-d).tolist())
+                if h[0] is not None and h[3]<.3: r=max(r,.3-h[3]+gap)
+            P[i]=C0+d*r
         return P.reshape(sh)
     def rad(s,D):
         az=np.degrees(np.arctan2(D[...,0],D[...,2])); el=np.degrees(np.arcsin(D[...,1].clip(-1,1))); return map_coordinates(s.R,[((az+180)/3).ravel(),((el+90)/3).ravel()],order=1,mode='grid-wrap').reshape(az.shape)
@@ -251,7 +261,7 @@ def separate(b,X,W,rank,free,mg,lay,gap=.0032,it=36):
             T,_,_,N=frames(b,X); N=nz(N-T*(N*T).sum(-1,keepdims=True)); t=cKDTree(X.reshape(-1,3)); l=t.query_ball_point(X.reshape(-1,3),.042,workers=2,return_sorted=False); ptr=np.concatenate([[0],np.cumsum([len(x) for x in l])]).astype(np.int64); idx=np.concatenate([np.asarray(x) for x in l]).astype(np.int64)
         D=np.zeros_like(X); c=np.zeros((n,K)); _order(X,N,T,W,rank,free,ptr,idx,D,c,gap); D=D/np.maximum(c,1)[...,None]*1.7
         for i in range(3): D[...,i]=gaussian_filter(D[...,i],(0,1.3),mode='nearest')
-        X=X+D*np.maximum(free,.25)[...,None]*sm(0,4,np.arange(K))[None,:,None]; X+=b.n(X)*((mg(X,lay*0+.006)-b.d(X)).clip(0)*(free>.3))[...,None]
+        X=X+D*np.maximum(free,.25*(rank<.018)[:,None])[...,None]*sm(0,4,np.arange(K))[None,:,None]; X+=b.n(X)*((mg(X,lay*0+.006)-b.d(X)).clip(0)*(free>.3))[...,None]
     return X
 
 # ---------------------------------------------------------------- cards
@@ -285,12 +295,12 @@ def orient(P,N,I):
 # ---------------------------------------------------------------- the six hairstyles
 # colours are linear RGB: root, lengths, tips, streak. wave: amplitude m, wavelength m, onset (0..1 of the length)
 LOOK={
- 'zoktay':dict(col=[(.005,.006,.013),(.006,.009,.024),(.014,.062,.40),(.020,.105,.72)],stops=(0,.60,1),hs=(.75,1.),streak=.17,len=0.66,wave=(.004,.30,.4),vol=1.0,stiff=.45,cloth=.013,front=64,locks=.4,collide='coat',seg=16,two=2,bend=.45,flare=.9,cards=1.,wide=1.),
+ 'zoktay':dict(col=[(.005,.006,.011),(.006,.008,.017),(.012,.052,.34),(.020,.105,.72)],stops=(0,.76,1),hs=(.7,1.),streak=.095,len=0.66,wave=(.004,.30,.4),vol=1.0,stiff=.45,cloth=.013,front=64,locks=.4,collide='coat',seg=16,two=2,bend=.45,flare=.9,cards=1.,wide=1.),
  'sueda':dict(col=[(.10,.042,.015),(.27,.125,.045),(.46,.24,.095),(.66,.40,.18)],streak=.20,len=0.58,wave=(.012,.26,.3),bend=.15,flare=1.6,locks=.75,cards=1.05,vol=.35,stiff=.3,cloth=.013,front=60,hat='fur'),
  'mina':dict(col=[(.13,.016,.006),(.36,.042,.010),(.55,.095,.020),(.80,.20,.045)],streak=.16,len=0.62,wave=(.017,.185,.2),bend=.15,flare=2.2,vol=1.1,stiff=.3,cloth=.016,front=56),
  'esin':dict(col=[(.33,.19,.07),(.74,.48,.19),(.94,.70,.35),(1.,.84,.52)],streak=.22,len=0.35,wave=(.012,.17,.2),bend=.15,flare=1.2,cards=1.05,locks=.8,vol=.35,stiff=.25,cloth=.018,front=60,hat='fur'),
  'hilal':dict(col=[(.010,.006,.005),(.026,.013,.008),(.052,.025,.014),(.13,.062,.032)],streak=.14,len=0.56,wave=(.015,.175,.16),bend=.15,flare=2.,cards=.74,vol=1.1,stiff=.25,cloth=.014,front=60,fringe=1,shag=.5),
- 'lidya':dict(col=[(.40,.22,.20),(.80,.52,.50),(.94,.72,.68),(1.,.86,.81)],streak=.2,len=0.61,wave=(.014,.20,.22),bend=.15,flare=1.6,cards=.99,vol=.2,stiff=.3,cloth=.022,front=58,hat='beanie'),
+ 'lidya':dict(col=[(.32,.15,.15),(.62,.33,.34),(.76,.47,.48),(.90,.66,.64)],streak=.2,len=0.61,wave=(.014,.20,.22),bend=.15,flare=1.6,cards=.99,vol=.2,stiff=.3,cloth=.022,front=58,hat='beanie'),
 }
 def ramp(cs,u,x=(0,.42,1)): return np.stack([np.interp(u,x,[c[i] for c in cs]) for i in range(3)],-1)
 def margin_fn(b,st):
@@ -344,10 +354,10 @@ def fringe(ms,b,rng,st,col):
     """Soft full bangs: from the front of the crown down over the forehead, longer at the temples."""
     for n,cell,w,off,sh,seg,vend in((12,'b0',.040,.007,.55,6,1),(18,'b0',.028,.012,.95,7,1),(15,'b1',.022,.016,1.1,7,1),(12,'w0',.012,.018,1.1,6,1)):
         a=np.linspace(-1,1,n)+rng.normal(0,.045,n); K=26; u=np.linspace(0,1,K)[None]; az1=np.radians(a*58); az0=az1*.55
-        e0=np.radians(rng.uniform(58,72,n)); brow=1.583-.034*sm(.38,1,abs(a))**1.0+rng.normal(0,.0045,n)-(rng.random(n)<.25)*.005+.004*(1-abs(a))
+        e0=np.radians(rng.uniform(58,72,n)); brow=1.583-.034*sm(.76,1,abs(a))**1.0+rng.normal(0,.0045,n)-(rng.random(n)<.25)*.005+.004*(1-abs(a))
         az=az0[:,None]+(az1-az0)[:,None]*u**.8; el1=np.arcsin(((brow-C0[1])/.115).clip(-1,1)); el=e0[:,None]+(el1-e0)[:,None]*u**1.15
         D=b.dirs(az,el); o=off*rng.uniform(.8,1.25,(n,1)); prof=sm(0,.22,u)*o+.008*np.sin(np.pi*u.clip(0,.75)/.75)*sm(.0,.3,u)-.002; X=C0+D*(b.rad(D)+prof)[...,None]
-        sw=rng.normal(0,.0035,(n,1))+.0035*np.sin(a*7)[:,None]; X[...,0]+=sw*u**2
+        sw=rng.normal(0,.0035,(n,1))+.0035*np.sin(a*7)[:,None]; X[...,0]+=sw*u**2; X[:,8:]=b.outer(X[:,8:],.0045)
         cards(ms,b,X,cell,rng.uniform(.8,1.2,n)*w,seg,1,lambda u,r,s_=sh,m=n:col(u*.45,r,m,s_),rng,np.zeros((n,2)),arch=.25,twist=8,taper=(.7,1,.8))
 def babyhair(ms,b,rng,st,col,n=66):
     hat=st.get('hat'); az=np.linspace(-1,1,n)*np.radians(82)+rng.normal(0,.03,n)
@@ -400,12 +410,67 @@ def build_hair(k):
         cards(ms,b,X[i:i+n],l['cell'],rng.uniform(.78,1.2,n)*l['w'],l['seg'],l['cols'],lambda u,r,s_=l['shade'],k_=stk,m=n,t_=tt:col(u,r,m,s_,k_,t_),rng,key,push=push,taper=(.42,1,.26),bend=st.get('bend',.55),twist={'wisp':10,'detail':5}.get(l['name'],2.5),arch=.12); i+=n
     if st.get('fringe'): fringe(ms,b,rng,st,col)
     babyhair(ms,b,rng,st,col)
+    tuck(ms,b)
     P=np.concatenate(ms.P); K_=np.concatenate(ms.key); h=np.where(K_[:,2]>0)[0]; Q=P[h]; T_=np.concatenate(ms.T)[h]; N_=np.concatenate(ms.N); C_=np.concatenate(ms.C); d=b.d(Q); _,j=cKDTree(Q).query(Q,k=56,workers=2)
     al=((Q[j]-Q[:,None])*T_[:,None]).sum(-1); w=np.exp(-(al/.02)**2); w/=w.sum(1,keepdims=True); mean=lambda A:(A[j]*w[...,None]).sum(1)
     rel=(d-mean(d[:,None])[:,0])/np.maximum(d[j].std(1),.004); f=mean((.84+.22*sm(-1.4,1.2,rel))[:,None])*.6+(.84+.22*sm(-1.4,1.2,rel))[:,None]*.4
-    C_[h]=(mean(C_[h])*.72+C_[h]*.28)*f; N_[h]=nz(mean(N_[h])*.75+N_[h]*.45); o=0
+    C_[h]=C_[h]*f; C_[h]=mean(C_[h])*.85+C_[h]*.15; C_[h]=mean(C_[h])*.7+C_[h]*.3; N_[h]=nz(mean(N_[h])*.75+N_[h]*.45); o=0
     for i_,c_ in enumerate(ms.C): m_=len(c_); ms.C[i_]=C_[o:o+m_]; ms.N[i_]=N_[o:o+m_]; o+=m_
     save(k,'hair',ms,b,*chains_for(ms,b,X,A,F,k))
+# ---------------------------------------------------------------- hats: hair stays inside them
+def hatmap(b):
+    """Outer radius of the hat around C0 per direction (3 degree grid, inf where uncovered) or None. Fur hats: their core surface; beanie: the cloth part without its metal."""
+    from mathutils.bvhtree import BVHTree; hat=LOOK[b.k].get('hat')
+    if not hat: return None
+    f=G+f"parts/{b.k}_{'fur' if hat=='fur' else 'cloth'}.npz"
+    if not os.path.exists(f): print('  no hat part yet:',f); return None
+    z=np.load(f,allow_pickle=True); P=z['P'].astype(float); I=z['I']
+    if hat=='fur': I=I[(I<370).all(1)&(I>=37).all(1)]
+    else: I=I[(P[I][:,:,1]>1.53).all(1)&(z['M'][I][:,:,0]<.5).all(1)]; q=P[I].mean(1); I=I[np.linalg.norm(q-C0,axis=1)<.19]
+    t=BVHTree.FromPolygons(P.tolist(),I.tolist()); A,E=np.meshgrid(np.radians(np.arange(-180,180,3)),np.radians(np.arange(-90,91,3)),indexing='ij'); D=b.dirs(A,E); R=np.full(A.shape,np.inf)
+    for i,j in np.ndindex(R.shape):
+        if E[i,j]>-.9:
+            h=t.ray_cast((C0+D[i,j]*.4).tolist(),(-D[i,j]).tolist())
+            if h[0] is not None and h[3]<.4: R[i,j]=.4-h[3]
+    # solid from the rim upwards: holes of an open knit count as covered
+    rim=np.array([np.degrees(E[i,np.argmax(np.isfinite(R[i]))]) if np.isfinite(R[i]).any() else 90 for i in range(len(R))]); e=np.degrees(E[0])
+    for i in range(len(R)):
+        m=np.isfinite(R[i])
+        if m.any(): u=e>=rim[i]; R[i,u]=np.interp(e[u],e[m],R[i,m])
+    return R,rim,t
+def tuck(ms,b):
+    """Squeeze hair under a hat to at least 4 mm inside its surface, keeping the order of the layers; let it widen again below the rim; drop what is buried."""
+    hm=hatmap(b)
+    if hm is None: return
+    R,rim,_=hm; e=np.arange(-90,91,3.); L=R-.0065; i0=[int(np.argmax(np.isfinite(r))) if np.isfinite(r).any() else -1 for r in R]
+    for i,j in enumerate(i0):
+        if j>=0: x=np.radians(rim[i]-e[:j]); L[i,:j]=L[i,j]+.064*x+.30*x*x
+    from scipy.ndimage import minimum_filter; L=np.where(np.isfinite(L),L,9.); L=np.minimum(L,minimum_filter(L,3,mode=('wrap','nearest'))+.0015)
+    look=lambda A,D:map_coordinates(A,[((np.degrees(np.arctan2(D[...,0],D[...,2]))+180)/3).ravel(),((np.degrees(np.arcsin(D[...,1].clip(-1,1)))+90)/3).ravel()],order=1,mode='grid-wrap')
+    for c in range(len(ms.P)):
+        P=ms.P[c]; v=P-C0; r=np.linalg.norm(v,axis=1); D=v/r[:,None]; near=(P[:,1]>1.40)&(r<.30); l=look(L,D); s_=np.minimum(b.rad(D),l-.0008); a=(l-s_).clip(.0008); o=(r-s_).clip(0); n=s_+a*(1-np.exp(-o/a)); m=near&(n<r); ms.P[c]=np.where(m[:,None],C0+D*np.minimum(n,r)[:,None],P)
+        az=np.degrees(np.arctan2(D[:,0],D[:,2])); deep=np.degrees(np.arcsin(D[:,1].clip(-1,1)))-np.interp(az,np.arange(-180,180,3),rim,period=360)>17; I=ms.I[c]; o_=sum(len(x) for x in ms.P[:c]); ms.I[c]=I[~deep[I-o_].all(1)]
+    # exact pass on vertices and edge midpoints against the real surface
+    P=np.concatenate(ms.P).astype(float); I=np.concatenate(ms.I); ed=np.unique(np.sort(np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[0,2]]]),1),axis=0); ed=ed[(P[ed][:,:,1]>1.48).any(1)]; vi=np.unique(ed)
+    for _ in range(4):
+        for i in vi:
+            e_=over(hm[2],P[i],.005)
+            if e_>0: v=P[i]-C0; P[i]-=v/np.linalg.norm(v)*e_
+        for i,j in ed:
+            m=(P[i]+P[j])/2; e_=over(hm[2],m,.0045)
+            if e_>0: v=m-C0; v=v/np.linalg.norm(v)*e_; P[i]-=v; P[j]-=v
+    bad=np.zeros(len(P),bool)
+    for i in vi:
+        e_=over(hm[2],P[i],.005)
+        if e_>0: v=P[i]-C0; P[i]-=v/np.linalg.norm(v)*e_
+        bad[i]=over(hm[2],P[i],.0042)>0
+    bad[vi]|=b.exact(P[vi])[0]<-.0028 # squeezed into the skull: hidden, not needed
+    be={(int(i),int(j)) for i,j in ed if over(hm[2],(P[i]+P[j])/2,.001)>0}; o=0
+    for c in range(len(ms.P)):
+        k_=len(ms.P[c]); ms.P[c]=P[o:o+k_]; o+=k_; I=ms.I[c]; ms.I[c]=I[[not(bad[t].any() or any((min(t[x],t[y]),max(t[x],t[y])) in be for x,y in((0,1),(1,2),(0,2)))) for t in I]] # whatever still cuts the hat goes
+def over(t,p,gap):
+    """how far p is above (hat surface - gap) along the ray from the head centre; 0 if uncovered"""
+    v=p-C0; r=float(np.linalg.norm(v)); d=v/r; h=t.ray_cast((C0+d*.4).tolist(),(-d).tolist()); return r-(.4-h[3]-gap) if h[0] is not None and h[3]<.4 else 0.
 # ---------------------------------------------------------------- skinning and chains
 def chains_for(ms,b,X,A,F,k,nb=6):
     cen=np.array([-168,-140,-112,-84,-62,62,84,112,140,168.]); K=np.concatenate(ms.key); P=np.concatenate(ms.P); n=len(P); names=['head']; nw=[]; ch=[]; Js=[]
@@ -430,7 +495,8 @@ def chains_for(ms,b,X,A,F,k,nb=6):
     W[~hang]=0; W[~hang,0]=1; return names,W,nw,ch
 def save(k,part,ms,b,names,W,nw,ch):
     P,N,UV,I,C,T,M=[np.concatenate(x) for x in(ms.P,ms.N,ms.UV,ms.I,ms.C,ms.T,ms.M)]; o=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,o,1); w[w<.004]=0; w/=w.sum(1,keepdims=True)
-    P=P.astype(float); d=b.exact(P)[0]; i=d<-.0005; P[i]=b.lift(P[i],.0015,6) # nothing ends up inside the body
+    P=P.astype(float); d=b.exact(P)[0]; i=d<-.0005; v=P-C0; r=np.linalg.norm(v,axis=1); t=i&(v[:,1]>.35*r); D=v/r[:,None]; P[t]=C0+D[t]*np.maximum(r[t],b.rad(D[t])+.0008)[:,None]; i&=~t; P[i]=b.lift(P[i],.0015,6) # nothing ends up inside the body
+    u,i=np.unique(I,return_inverse=True); I=i.reshape(-1,3); P,N,UV,C,T,M,o,w=[x[u] for x in(P,N,UV,C,T,M,o,w)] # drop unused vertices
     I=orient(P,N,I); np.savez(G+f'parts/{k}_{part}.npz',P=P.astype(np.float32),N=nz(N).astype(np.float32),UV=UV.astype(np.float32),I=I.astype(np.int32),BI=o.astype(np.int32),BW=w.astype(np.float32),C=np.concatenate([C.clip(0,1),np.ones((len(C),1))],1).astype(np.float32),M=M.astype(np.float32),T=nz(T).astype(np.float32),
         bonenames=np.array(names),newbones=json.dumps(nw),chains=json.dumps(ch),kind='strand'); print(k,part,'tris',len(I),'verts',len(P),'chains',len(ch))
 
@@ -546,8 +612,10 @@ def check(ks):
             g=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]); a=np.linalg.norm(g,axis=1); t((a<1e-10).mean()<.01,f'{k} {part} degenerate {(a<1e-10).mean():.3f}'); con=((g*N[I].sum(1)).sum(1)[a>1e-10]>=0).mean(); t(con>.999,f'{k} {part} winding vs normals {con:.4f}')
             d=b.exact(P.astype(float))[0]; ins=d<-.003
             if part=='fur' or part=='hair': root=UV[:,1]>9; t(not (ins&~root).any(),f'{k} {part} {ins.sum()} vertices more than 3 mm inside the body, deepest {-d.min()*1000:.1f} mm')
-            cut=0
-            f_=G+f'parts/{k}_cloth.npz'
+            hm=hatmap(b) if part=='hair' else None
+            if hm: # against the true hat surface: every covered vertex at least 4 mm inside
+                Q=P.astype(float); e_=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[0,2]]]); e_=e_[(Q[e_][:,:,1]>1.5).all(1)]; out=sum(over(hm[2],p,.004)>1e-5 for p in Q[Q[:,1]>1.5]); hit=(Q[:,1]>1.5).sum(); thr=sum(over(hm[2],p,0.)>0 for p in Q[e_].mean(1)); t(thr==0,f'{k} hair {thr} edges poke through the hat')
+                t(out==0,f'{k} hair {out} of {hit} vertices less than 4 mm inside the hat')
             print(f'{k:7s}{part:5s} tris {len(I):5d} verts {n:5d} chains {len(ch):2d} winding {con:.4f} deepest {max(-d.min(),0)*1000:4.1f} mm  y {P[:,1].min():.2f}..{P[:,1].max():.2f}')
     print('ALL OK' if not bad else f'{bad} problems'); return bad
 

@@ -28,7 +28,7 @@ from scipy.signal import butter, filtfilt
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.optimize import minimize
 
-S = os.environ.get('S', '/tmp/claude-0/s/621235855088/scratchpad')
+S = os.environ['S']
 OUT = S + '/g3/'
 CMU = os.environ.get('CMU', S + '/mocap/cmu') + '/data/'
 FPS = 30

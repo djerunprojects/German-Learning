@@ -34,7 +34,7 @@ def shoe(style,top=None,N=112,T=46,heel=0,rimw=.004,sculpt=None):
         for y in np.linspace(.158,H,max(6,int((H-.15)/.006))):
             w=sm(.15,.185,y); r1,r2,c=[ip(y,sh[:,0],sh[:,k]) for k in(1,2,3)]; cx=ip(y,[.15,.30],[.166,.157]); e=np.stack([cx+r1*np.sin(a),np.full(N,y),c+r2*np.cos(a)],1); q=last.copy(); q[:,1]=y; rows.append(q*(1-w)+e*w)
     top_i=len(rows)-1; r=rows[-1]; ctr=r.mean(0); inn=nrm((r-ctr)*[1,0,1]) # rolled padded rim and inner lining
-    for d,h in((.35,.002),(.75,.0025),(1.15,.0005),(1.35,-.006),(1.4,-.018),(1.4,-.035)): q=r-inn*rimw*d*(1.0); q[:,1]+=h; rows.append(q)
+    for d,h in((.35,.002),(.75,.0025),(1.15,.0005),(1.35,-.006),(1.4,-.018),(1.4,-.035)) if not st['shaft'] else ((.35,.002),(.75,.0025),(1.15,.0005),(1.5,-.005),(1.95,-.013),(2.3,-.021)): q=r-inn*rimw*d*(1.0); q[:,1]+=h; rows.append(q)
     R=np.stack(rows); P,F=grid(R); vt=np.repeat(np.arange(len(rows)),N)/len(rows); f={'t':vt,'u':np.tile(np.arange(N)/N,len(rows)),'inside':(np.repeat(np.arange(len(rows)),N)>top_i+1).astype(float)}
     back=int(np.argmin(o[:,1])); se=set(); idx=np.arange(len(P)).reshape(len(rows),N)
     for i in range(len(rows)-1): se.add((idx[i,back],idx[i+1,back]))
