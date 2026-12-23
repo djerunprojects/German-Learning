@@ -60,6 +60,13 @@ def build_part(k,full=False):
     tips=[BONES.index(f'{a}_03_{s}') for a in('thumb','index','middle','ring','pinky') for s in 'lr'];tw=WW[:,tips].sum(1);C[:,1:3]*=(1-.07*tw)[:,None]
     for b in tips: # nails: the back-of-hand side of the last phalanx tips
         dv=TL[b]-HD[b];ln=np.linalg.norm(dv);dv/=ln;s=(P-HD[b])@dv/ln;m=(WW[:,b]>.6)&(s>.42);up=np.array([np.sign(HD[b][0])*.55,.55,.35]);up-=up@dv*dv;up/=np.linalg.norm(up);m&=(Nn@up>.55);uv[m]=SW['nail'];C[m,:3]=1
+    # a triangle is nail or skin, never a blend: blending would sweep across the swatches in between
+    nl=np.all(np.isclose(uv,SW['nail']),1);nt=nl[T2].sum(1);dup=[];du=[]
+    for ti in np.where((nt>0)&(nt<3))[0]:
+        t=nt[ti]>=2
+        for j in range(3):
+            if nl[T2[ti,j]]!=t: dup.append(T2[ti,j]);du.append(SW['nail'] if t else SW['skin']);T2[ti,j]=len(P)+len(dup)-1
+    if dup: P,Nn,WW,C,Mx=[np.concatenate([A,A[dup]]) for A in(P,Nn,WW,C,Mx)];MP={q:np.concatenate([d,d[dup]]) for q,d in MP.items()};uv=np.concatenate([uv,np.array(du)])
     seam=[];uvT=uv[T2];wide=np.ptp(uvT[:,:,0],axis=1)>.3;nv=len(P);P=list(P);ext=[]
     for ti in np.where(wide)[0]:
         for j in range(3):

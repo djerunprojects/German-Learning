@@ -161,7 +161,7 @@ def mina(o):
         shp=sm(.0,.004,.0)*0; sh=band(np.where(sleeve,q.qa[:,1]+.0-y,9),-.030,.0,.001); col,h=edgeseam(q,h,col,None,line=.6); return tone(col,q,.42,.16),h,.60-.10*k+.12*hol
     o.add('top',m,2560,jersey,lambda i,m_,t:1.32 if m_.f['B'][m_.F[t]][:,:,2].mean()>.03 and m_.f['arm'][m_.F[t]].mean()<.4 else .92,hems=[dict(where=lambda p:(p[:,1]>1.2)&(abs(p[:,0])<.13),th=.0035,depth=.016),dict(where=lambda p:abs(p[:,0])>.18,th=.003,depth=.03,steps=(1.,)),dict(where=lambda p:(p[:,1]<.93),th=.003,depth=.03)],ws=16)
     t.X=tuck(t.X,(m.X,m.F))
-    corset_item(o,c,660); front_lacing(o,c)
+    under(m,c); corset_item(o,c,630); front_lacing(o,c)
     hem_chains(o,m,.950,.862,amt=.30)
     surf=Surf([(m.X,m.F),(c.X,c.F),(TV,TF)])
     # belt of gold links and green stones, resting on the hips
@@ -239,6 +239,12 @@ def slip(a,outer,gap):
     e,_=uedges(a.F); n=len(a.X); A=sp.csr_matrix((np.ones(2*len(e)),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)); A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
     for g in(gap+.002,gap): a.X=a.X+smooth(tuck(a.X,outer,g,.03)-a.X,A,10,.6)
     return tuck(a.X,outer,gap*.6,.03)
+def under(m,c,margin=.018):
+    """cut away the inner layer m wherever the garment c hides it, so it can never show through"""
+    from scipy.spatial import cKDTree
+    bv=BVHTree.FromPolygons(c.X.tolist(),c.F.tolist()); d=cKDTree(c.X[c.boundary]).query(m.X)[0]; N=vnormals(m.X,m.F); k=np.zeros(len(m.X),bool)
+    for i in np.where((d>margin)&(m.X[:,1]<c.X[:,1].max())&(m.X[:,1]>c.X[:,1].min()))[0]: k[i]=bv.ray_cast(Vector(m.X[i]-N[i]*.006),Vector(N[i]),.03)[0] is not None
+    n=len(m.F); m.drop(k[m.F].all(1)); print('  hidden layer cut:',n-len(m.F),'of',n)
 def into_boots(o,t,deep=.018):
     """slim the trouser ends so that they slide cleanly inside the boot shafts, and drop what is out of sight"""
     u=o.shoes[0]; top=u.X[:,1].max(); a0=u.X[u.X[:,1]>top-.012]; c0=(a0.max(0)+a0.min(0))/2; bv=BVHTree.FromPolygons(u.X.tolist(),u.F.tolist())
@@ -285,12 +291,12 @@ def esin(o):
     o.add('sleeve',a,620,net,.85,ws=6); gloves(o,(.050,.046,.064),accent=red)
     beads(o,Surf([(TV,TF)]),GOLD); hem_chains(o,m,.955,.838,amt=.30); hoop(o,.0085,.0016,k='esin',swing=False)
 def gloves(o,col,accent):
-    g=Mesh(BV[BI],BF,0); g=coords(g,BW[BI]); add_ax(g); W=g.M@g.W0; tip=weights_of(W,['index_02','index_03','middle_02','middle_03','ring_02','ring_03','pinky_02','pinky_03','thumb_02','thumb_03']); g.f['tip']=tip; g.f['wr']=g.f['sa']
-    g.split(np.minimum(g.f['sa']-.425,g.f['ax']-.3),keep=True); g.split(.42-g.f['tip'],keep=True); g.f['P0']=g.P+vnormals(g.P,g.F)*.0017; y=g.f['B']; hx=g.f['B']; # seam between palm and back of the hand
+    g=Mesh(BV[BI],BF,0); g=coords(g,BW[BI]); add_ax(g); W=g.M@g.W0; tip=weights_of(W,['index_','middle_','ring_','pinky_','thumb_02','thumb_03']); g.f['tip']=tip; g.f['wr']=g.f['sa']
+    g.split(np.minimum(g.f['sa']-.425,g.f['ax']-.3),keep=True); g.split(.50-g.f['tip'],keep=True); g.f['P0']=g.P+vnormals(g.P,g.F)*.0024; y=g.f['B']; hx=g.f['B']; # seam between palm and back of the hand
     Hn=vnormals(g.P,g.F); hd=nrm(np.array([.55,.45,.35])); 
     c=np.array([.445,1.0,.20]); s_=np.sign(g.P[:,0]); q=np.stack([g.P[:,0]*s_,g.P[:,1],g.P[:,2]],1); palm=nrm(np.cross(HEAD[B['pinky_01_l']]-HEAD[B['hand_l']],HEAD[B['index_01_l']]-HEAD[B['hand_l']])); ctr=HEAD[B['middle_01_l']]*.5+HEAD[B['hand_l']]*.5; g.split((q-ctr)@palm+.001,seam=lambda p:np.ones(len(p),bool)); g.X=g.f['P0'].copy(); col,accent=np.array(col),np.array(accent)
     def f(q):
-        n=noise(q.P,60,3); rb=rib(np.arctan2(q.P[:,1]-q.qa[:,1],q.P[:,2]-q.qa[:,2])*.03,.0042); cuff=sm(.452,.449,q.sa); a=np.tile(col,(len(n),1))*(.9+.2*n)[:,None]; h=cuff*(.0008+.0004*rb); a=mix(a,accent,band(q.sa,.447,.0035,.0006)); e=sm(.36,.40,q.tip); h=h+e*.0006; a=a*(1+.5*band(q.tip,.375,.03,.01))[:,None]; a,h=edgeseam(q,h,a,None,line=.7); return a,h,.66-.1*n
+        n=noise(q.P,60,3); rb=rib(np.arctan2(q.P[:,1]-q.qa[:,1],q.P[:,2]-q.qa[:,2])*.03,.0042); cuff=sm(.452,.449,q.sa); a=np.tile(col,(len(n),1))*(.9+.2*n)[:,None]; h=cuff*(.0008+.0004*rb); a=mix(a,accent,band(q.sa,.447,.0035,.0006)); e=sm(.30,.42,q.tip); h=h+e*.0006; a=a*(1+.5*band(q.tip,.36,.05,.02))[:,None]; a,h=edgeseam(q,h,a,None,line=.7); return a,h,.66-.1*n
     o.add('glove',g,900,f,.95,ws=2)
 def beads(o,surf,col,y0=1.398,y1=1.440,r=.0062,n=None,finish='gold'):
     P,N=surf.ring(lambda a:y1-(y1-y0)*(1+np.cos(a))/2,120,r*.9,axis=lambda y:np.array([0,y,.0])); P=hang(P,surf,r*.9,it=60,g=.0003)[0]; Q,NN=resample(P,r*2.03,True,N)
@@ -328,7 +334,7 @@ def sueda(o):
     def marble(q):
         P=q.P; w=noise(P,7,3,2)-.5; v=noise(P+w[:,None]*.10,13,4,1); r1=np.exp(-((v-.5)/.028)**2); r2=np.exp(-((noise(P+w[:,None]*.08,21,3,5)-.52)/.022)**2); col=mix(np.tile(np.array((.235,.145,.105)),(len(v),1)),np.array((.42,.28,.20)),sm(.35,.68,v)); col=mix(col,np.array((.62,.46,.34)),r1*.55); col=mix(col,np.array((.15,.085,.065)),r2*.45); g=np.abs(frac(q.s/.0045)-.5)+np.abs(frac(q.t/.0045)-.5); h=-sm(.3,.1,g)*.00012; col=col*(1-.08*sm(.35,.1,g))[:,None]
         y=q.B[:,1]; nk=(y>1.38)&(q.ax<.09); rb=rib(np.arctan2(P[:,0],P[:,2])*.055,.0055); h=np.where(nk,h+rb*.0006,h); fold=band(y,1.425,.003,.002)*nk; h=h-fold*.0012; col=col*(1-.35*fold)[:,None]; col,h=edgeseam(q,h,col,None,line=.7); return tone(col,q,.34,.12),h,.50+.1*v
-    o.add('trousers',t,1600,jeans_paint((.36,.50,.67),(.80,.87,.92),None,thread=(.86,.76,.58),fade=.6,wash=.05),.74,hems=[trouser_hem(.004)],ws=14); o.add('top',m,2150,marble,lambda i,m_,t_:.95,hems=[NECK,CUFF(.002,.016)],ws=6)
+    o.add('trousers',t,1600,jeans_paint((.36,.50,.67),(.80,.87,.92),None,thread=(.86,.76,.58),fade=.6,wash=.05),.74,hems=[trouser_hem(.004)],ws=14); o.add('top',m,1750,marble,lambda i,m_,t_:.95,hems=[dict(NECK,where=lambda p:(p[:,1]>1.33)&(abs(p[:,0])<.13)),CUFF(.002,.016)],ws=6)
     bust=lambda P:1.226+.026*np.exp(-((abs(P[:,0])-.066)/.038)**2)*sm(-.01,.05,P[:,2])-.020*sm(.0,-.06,P[:,2])-.010*np.exp(-(P[:,0]/.02)**2)*sm(0,.05,P[:,2]); low=lambda P:.878-.030*np.exp(-(P[:,0]/.06)**2)*sm(-.02,.05,P[:,2])+.012*sm(.05,.13,abs(P[:,0]))
     c=corset(lambda P:bust(P)-P[:,1],lambda P:P[:,1]-low(P),m,.0050,it=26); c.f['topd']=bust(c.f['B'])-c.f['B'][:,1]; c.f['botd']=c.f['B'][:,1]-low(c.f['B'])
     def bodice(q):
@@ -338,7 +344,7 @@ def sueda(o):
         for l in(d,): col=col*(1-.45*sm(.0016,.0003,l))[:,None]; h=h-.0013*sm(.0020,.0003,l)+.0007*sm(.008,.002,l); s1=stitch(l,q.t,.0042,.0066,.0010); col=mix(col,thr,s1*.9); h=h+s1*.0004
         for e_ in(q.topd,q.botd): col=mix(col,np.array((.90,.88,.80)),sm(.0060,.0015,e_)*.75*(.6+.8*noise2(q.s,q.t,400,2))); s1=stitch(e_,np.arctan2(P[:,0],P[:,2])*.12,.0105,.0066,.0010); col=mix(col,thr,s1*.9); h=h+s1*.0004
         k=sm(.0008,.0003,cf); col=col*(1-.4*k)[:,None]; return tone(col,q,.22,.10),h,.80
-    o.add('corset',c,1050,bodice,1.22,hems=[dict(where=lambda p:p[:,1]>-1,th=.0045,depth=.01,steps=())],ws=8); tidy(o,t,c,.925); rng=np.random.default_rng(5)
+    o.add('corset',c,1050,bodice,1.22,hems=[dict(where=lambda p:p[:,1]>-1,th=.0045,depth=.01,steps=())],ws=8); tidy(o,t,c,.925); under(m,c); rng=np.random.default_rng(5)
     C,N,O=edge_curve(c,lambda p:p[:,1]>1.1); fringe(o.bits,C-O*.002,N,O,.0135,.0011,190,(.95,.92,.82),rng,closed=True,lift=.55,spread=.55); C,N,O=edge_curve(c,lambda p:p[:,1]<.95); fringe(o.bits,C-O*.002,N,O,.0095,.0010,120,(.93,.90,.80),rng,closed=True,lift=.35,spread=.5)
     surf=Surf([(m.X,m.F),(c.X,c.F),(TV,TF)]); y0=1.02 # press studs down the front
     for y in np.linspace(1.185,.90,7): p,n=surf.front(0,y,.0002); o.bits.add(*sphere(p,.0048,7,4,(1,1,.55)),'silver',(.86,.84,.80))
