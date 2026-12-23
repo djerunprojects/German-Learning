@@ -36,6 +36,7 @@ def one(k):
     b=Image.open(f'{D}/fin/{k}_b.png').convert('RGB'); b.resize((W//2,H//2),1).save(OUT+f'art/{k}_b.webp',quality=84,method=6)
     r=lambda v:round(float(v),5); json.dump(dict(w=W,h=H,x=r(x),y=r(y),s=r(210/fw),eye=[r(x0/W),r(y0/H),r((x1-x0)/W),r((y1-y0)/H)]),open(f'{D}/fin/{k}.json','w'))
     dbg=Image.new('RGB',(W,H//2)); g=Image.new('RGB',(W,H),(255,0,255)); g.paste(Image.fromarray(F.clip(0,255).astype('u1')),(0,0),Image.fromarray((a*255).astype('u1'))); dbg.paste(g.resize((W//2,H//2)),(0,0)); dbg.paste(Image.fromarray((M.clip(0,1)*255).astype('u1')).resize((W//2,H//2)),(W//2,0)); dbg.save(f'{D}/fin/{k}_dbg.png'); print(k,W,H,[os.path.getsize(OUT+f'art/{k}{z}.webp')//1024 for z in('','_m','_e','_b')],'KB')
-for k in sys.argv[1:]: one(k)
-ks=[k for k in('zoktay','sueda','mina','esin','hilal','lidya') if os.path.exists(f'{D}/fin/{k}.json')]
-open(OUT+'js/atlas.js','w').write("// Generated with art/*.webp by tools/portraits/cut.py: size in pixels, the point between the eyes, painting units per pixel, and where the closed eyes go\nexport const ART={"+',\n'.join(f"{k}:{json.dumps(json.load(open(f'{D}/fin/{k}.json')),separators=(',',':'))}" for k in ks)+"};\n")
+if __name__=='__main__':
+    for k in sys.argv[1:]: one(k)
+    ks=[k for k in('zoktay','sueda','mina','esin','hilal','lidya') if os.path.exists(f'{D}/fin/{k}.json')]
+    open(OUT+'js/atlas.js','w').write("// Generated with art/*.webp by tools/portraits/cut.py: size in pixels, the point between the eyes, painting units per pixel, and where the closed eyes go\nexport const ART={"+',\n'.join(f"{k}:{json.dumps(json.load(open(f'{D}/fin/{k}.json')),separators=(',',':'))}" for k in ks)+"};\n")
