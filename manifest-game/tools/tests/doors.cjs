@@ -1,0 +1,12 @@
+const{chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pt=process.argv[2]==='p';const p=await b.newPage({viewport:pt?{width:390,height:844}:{width:960,height:540}});p.on('pageerror',e=>console.log('ERR',e.stack));await p.goto('http://localhost:8123/');await p.waitForSelector('#title',{timeout:40000});
+console.log((pt?'portrait\n':'landscape\n')+await p.evaluate(async()=>{window.__manual=1;const T=await import('three');const{w,g,ui,step}=__game;ui.close();const R=new T.Raycaster(),out=[],V=new T.Vector3();g.sv.runs=9;
+for(const[kind,bi,n]of[['gift',0,6],['fight',0,12],['fight',1,12],['fight',2,8],['rest',0,4],['rest',1,4],['rest',2,3]]){let bad=0,doors=0,few=0,wallk=0;const who={};
+for(let k=0;k<n;k++){g.newRun();g.biome=bi;g.nextReward='mina';g.ch=kind==='gift'?0:kind==='rest'?4:2;g.enter();const G=g.gift;if(G)G.s=4;g.waves=[];g.pending=0;g.timers.length=0;for(const e of g.E)e.dead=true;g.E.length=0;if(w.doors.length<2&&kind!=='rest')few++;
+for(const d of w.doors){doors++;let worst=0,ww='';
+ // look at the door from its threshold and from the middle of the room
+ for(const[px,pz]of[[d.x+(d.a?2.4:.6),d.z+(d.a?.6:2.4)],[w.mid.x,w.mid.z]]){const q=w.nearest(px,pz);g.place(q.x,q.z);for(let i=0;i<45;i++)w.frame(1/30,g.P,g.lead);for(let i=0;i<4;i++)step(1/30);w.cam.updateMatrixWorld();w.room.updateMatrixWorld(true);let h=0;const W={};
+ for(const u of[-.9,-.3,.3,.9])for(const y of[.6,1.6,2.6,3.6]){V.set(d.x+(d.a?.4:u),y,d.z+(d.a?u:.4));const L=V.distanceTo(w.cam.position);R.set(V.clone(),w.cam.position.clone().sub(V).normalize());R.far=L;const objs=[];w.room.children.forEach(c=>{if(c!==d.g&&c.visible)c.traverse(o=>{if(o.isMesh&&!o.isSprite){const m=[].concat(o.material)[0];if(!m.transparent&&m.type!=='ShaderMaterial')objs.push(o);}});});const I=R.intersectObjects(objs,false);if(I.length){h++;const o=I[0].object;const key=(o.isInstancedMesh?'inst'+(o.castShadow?'S':''):'mesh')+[].concat(o.material).length+'@y'+I[0].point.y.toFixed(0);W[key]=(W[key]||0)+1;}}
+ if(h>worst){worst=h;ww=Object.keys(W).join();}}
+ if(worst>=2){bad++;who[ww]=(who[ww]||0)+1;}
+ if(!w.walk(d.x+(d.a?1:0),d.z+(d.a?0:1))||w.obst.some(o=>Math.hypot(o.x-d.x-(d.a?1.2:0),o.z-d.z-(d.a?0:1.2))<o.r+.7))wallk++;}}
+out.push(`${kind}/${bi}: doors ${doors}, blocked from view ${bad}, blocked on foot ${wallk}, rooms with <2 doors ${few} ${JSON.stringify(who)}`);}return out.join('\n');}));await b.close();})();
