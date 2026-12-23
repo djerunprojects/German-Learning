@@ -1,5 +1,5 @@
 // The six goddesses: skinned models with their own skin, hair and cloth shading, hair and cloth physics, faces and auras.
-// Models come from models/*.bin (see tools/goddess/pack.py). Each goddess is 3 draws + 1 aura + 1 shadow draw.
+// Models come from models/*.json (see tools/goddess/pack.py). Each goddess is 3 draws + 1 aura + 1 shadow draw.
 import * as THREE from 'three';
 const V3=THREE.Vector3, TAU=Math.PI*2, clamp=(x,a,b)=>x<a?a:x>b?b:x, hyp=Math.hypot;
 export const MOTIF={zoktay:'#2f9bff',sueda:'#2fe08c',mina:'#ffc22e',esin:'#a06bff',hilal:'#cfd8ff',lidya:'#ff4fa8'};
@@ -279,10 +279,9 @@ let auraG; function auraGeo(){ if(auraG)return auraG; const P=[],Q=[],I=[]; let 
 
 // ---------- loading ----------
 const T8={u8:Uint8Array,i8:Int8Array,u16:Uint16Array,i16:Int16Array};
-async function bin(url){ const r=await fetch(url); if(!r.ok)throw new Error(`${url}: ${r.status}`); let b=await r.arrayBuffer(); const m=new Uint8Array(b,0,2); // some hosts already unpack gzip on the way
-  if(m[0]===31&&m[1]===139)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const u=new Uint8Array(b); if(u[0]!==71||u[1]!==68||u[2]!==83)throw new Error(url+': not a goddess file'); const n=new DataView(b).getUint32(4,true), h=JSON.parse(new TextDecoder().decode(u.subarray(8,8+n))), o=8+n; h.a={};
-  for(const k in h.buf){ const {o:at,n:c,c:w,t,d,m=1}=h.buf[k], A=T8[t], wide=A.BYTES_PER_ELEMENT===2, U=wide?new Uint16Array(c*w):new Uint8Array(c*w); let p=o+at;
+const bytes=t=>{ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(t); const b=atob(t),u=new Uint8Array(b.length); for(let i=0;i<u.length;i++)u[i]=b.charCodeAt(i); return u; };
+async function data(url){ const r=await fetch(url); if(!r.ok)throw new Error(`${url}: ${r.status}`); const {head:h,columns}=await r.json(); h.a={};
+  for(const k in h.buf){ const {n:c,c:w,t,d,m=1}=h.buf[k], A=T8[t], wide=A.BYTES_PER_ELEMENT===2, U=wide?new Uint16Array(c*w):new Uint8Array(c*w), u=bytes(columns[k]); let p=0; if(u.length<U.byteLength)throw new Error(`${url}: ${k} is cut short`);
     for(let j=0;j<w;j++){ let v=0; if(wide){ for(let i=0,q=j;i<c;i++,q+=w){ const z=u[p+i]|u[p+c+i]<<8; if(d)U[q]=v=v+((z>>1)^-(z&1)); else U[q]=z; } p+=c*2; if(m>1)for(let i=j;i<U.length;i+=w)U[i]*=m; } else { for(let i=0,q=j;i<c;i++,q+=w){ const z=u[p+i]; if(d)U[q]=v=v+((z>>1)^-(z&1)); else U[q]=z; } p+=c; } }
     h.a[k]=new A(U.buffer); h.a[k].w=w; } return h; }
 async function img(url){ const r=await fetch(url); if(!r.ok)throw new Error(`${url}: ${r.status}`); return createImageBitmap(await r.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); }
@@ -299,8 +298,8 @@ const flat=(r,g,b,a,srgb)=>{ const t=new THREE.DataTexture(new Uint8Array([r,g,b
 
 /** Loads everything in parallel. Resolves to {zoktay:Goddess,…}; rejects if any file is missing or broken, so the game can keep its old models. */
 export async function loadGoddesses(base='models/',keys=KEYS){
-  if(typeof DecompressionStream==='undefined')throw new Error('no gzip support'); const opt=p=>p.catch(()=>null);
-  const [strand,mot,...g]=await Promise.all([strandTex(base+'strand.webp'),opt(bin(base+'motion.bin')),...keys.map(k=>Promise.all([bin(`${base}${k}.bin`),tex(`${base}${k}_sk.webp`,true),tex(`${base}${k}_a.webp`,true),tex(`${base}${k}_n.webp`,false)]))]);
+  const opt=p=>p.catch(()=>null);
+  const [strand,mot,...g]=await Promise.all([strandTex(base+'strand.webp'),opt(data(base+'motion.json')),...keys.map(k=>Promise.all([data(`${base}${k}.json`),tex(`${base}${k}_sk.webp`,true),tex(`${base}${k}_a.webp`,true),tex(`${base}${k}_n.webp`,false)]))]);
   const M=mot&&motionData(mot), out={}; keys.forEach((k,i)=>out[k]=new Goddess(k,g[i][0],{sk:g[i][1],a:g[i][2],n:g[i][3],strand},M,i)); return out; }
 
 // ---------- motion ----------
@@ -353,7 +352,7 @@ export class Goddess {
     const fps=this.motion.fps, n=c.n, loop=c.loop!==false; let f=time*fps; const L=loop?n-1:n-1; f=loop?((f%L)+L)%L:clamp(f,0,n-1.001); const i=f|0, u=f-i, j=Math.min(i+1,n-1), q=c.q, nb=c.nb, A=i*nb*4, B=j*nb*4, k=w/(acc+w), lq=this.lq, S=1/32767;
     for(let b=0;b<nb;b++){ const d=this.bmap[b]*4; if(d<0)continue; const a=A+b*4,e=B+b*4; let x=(q[a]+(q[e]-q[a])*u)*S,y=(q[a+1]+(q[e+1]-q[a+1])*u)*S,z=(q[a+2]+(q[e+2]-q[a+2])*u)*S,r=(q[a+3]+(q[e+3]-q[a+3])*u)*S; if(acc>0){ const dt=lq[d]*x+lq[d+1]*y+lq[d+2]*z+lq[d+3]*r, gi=si*nb+b; if(fresh||dt*sg[gi]<-.45)sg[gi]=dt<0?-1:1; const s=k*sg[gi]; /* the way round is chosen once per fade: arms half a turn apart must not switch sides */ x=lq[d]*(1-k)+x*s;y=lq[d+1]*(1-k)+y*s;z=lq[d+2]*(1-k)+z*s;r=lq[d+3]*(1-k)+r*s; } const l=1/hyp(x,y,z,r); lq[d]=x*l;lq[d+1]=y*l;lq[d+2]=z*l;lq[d+3]=r*l; }
     const p=c.p, P=this.pel; for(let a=0;a<3;a++){ const v=(p[i*3+a]+(p[j*3+a]-p[i*3+a])*u)/16384; P[a]=acc>0?P[a]*(1-k)+v*k:v; } }
-  placeholder(beat){ // until motion.bin exists: arms lowered, weight shift, bounce
+  placeholder(beat){ // until motion.json exists: arms lowered, weight shift, bounce
     const L=this.lq, I=this.ix, s=(b,x,y,z)=>setEuler(L,I[b]*4,x,y,z), d=this.w.dance+this.w.finale, g=this.w.greet, t=this.time, b=beat*Math.PI, sw=Math.sin(b)*d+Math.sin(t*.9)*.35*(1-d), up=Math.abs(Math.sin(b))*d;
     s('clavicle_l',0,0,0);s('clavicle_r',0,0,0);s('pelvis',0,sw*.12,sw*.06); s('spine_01',.02,0,-sw*.05); s('spine_02',0,-sw*.1,-sw*.05); s('spine_03',0,-sw*.1,-sw*.03); s('head',0,0,sw*.06); s('thigh_l',-up*.25,0,-sw*.06-.02);s('calf_l',up*.45,0,0);s('foot_l',-up*.2,0,.02);s('thigh_r',-up*.25,0,-sw*.06+.02);s('calf_r',up*.45,0,0);s('foot_r',-up*.2,0,-.02);
     s('upperarm_l',.1-d*(.5+Math.sin(b)*.6),0,-.62+d*.5); s('upperarm_r',.1-d*(.5-Math.sin(b)*.6)-g*.3,0,.62-d*.5-g*1.9); s('lowerarm_l',-.1-d*1.1,0,0); s('lowerarm_r',-.1-d*1.1-g*.4,0,-g*(1.1+Math.sin(t*9)*.35));

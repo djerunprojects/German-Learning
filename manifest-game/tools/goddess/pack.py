@@ -1,9 +1,9 @@
-"""Packs the goddess parts into models/<k>.bin (gzip), webp textures and models/motion.bin.
+"""Packs the goddess parts into models/<k>.json, webp textures and models/motion.json.
   . $S/env.sh; $PY tools/goddess/pack.py [--parts DIR] [--tex DIR] [--fallback DIR] [--out DIR] [--motion FILE] [--no-tex] [zoktay ...]
 Per goddess one vertex buffer (32 bytes/vertex) and one index buffer with the ranges skin, cloth, strand, each in two
 levels of detail, plus a sloppy shadow proxy. Columns are delta coded and split in byte planes, which gzip likes.
 meshoptimizer (MIT) is taken from $S/g3/pydeps (pip install --target $S/g3/pydeps --no-deps meshoptimizer)."""
-import io,os,sys,json,gzip,glob,argparse,numpy as np
+import io,os,sys,json,gzip,base64,glob,argparse,numpy as np
 from PIL import Image
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -24,6 +24,12 @@ _s=ms.lib.meshopt_simplifyWithAttributes; _s.argtypes=[_u,_u,_z,_f,_z,_z,_f,_z,_
 def put(f,b): # whole file or nothing: a page that loads meanwhile never sees half a file
     open(f+'.tmp','wb').write(b); os.replace(f+'.tmp',f)
 def webp(im,f,**k): b=io.BytesIO(); im.save(b,'WEBP',**k); put(f,b.getvalue())
+def asjson(about,H,body):
+    """Like glTF: a readable header, then each column of numbers as base64 text. Some hosts do not serve binary files to every visitor."""
+    ks=sorted(H['buf'],key=lambda k:H['buf'][k]['o']); en=[H['buf'][k]['o'] for k in ks[1:]]+[len(body)]
+    cols={k:base64.b64encode(body[H['buf'][k]['o']:e]).decode() for k,e in zip(ks,en)}
+    H=dict(H,buf={k:{q:v for q,v in b.items() if q!='o'} for k,b in H['buf'].items()})
+    return json.dumps(dict(about=about,format='columns: little endian, split in byte planes, delta coded where d is set, base64',head=H,columns=cols),separators=(',',':')).encode()
 def norm(v): return v/np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9)
 def octa(n):
     n=norm(n); p=n[:,:2]/np.abs(n).sum(1,keepdims=True); f=(1-np.abs(p[:,::-1]))*np.where(p>=0,1,-1)
@@ -196,8 +202,8 @@ def pack(k):
     B.add('P',np.concatenate([np.round((P-lo)/sc).astype('<u2'),np.concatenate(aw)[:,None]],1)); B.add('N',np.round(octa(cat('N'))*511).astype('<i2'),m=64); B.add('U',np.concatenate(uv),m=8); B.add('J',bi.astype('u1')); B.add('W',W.astype('u1')); C=cat('C'); B.add('C',np.concatenate([u8(np.sqrt(np.clip(C[:,:3],0,1))),u8(cat('AO'))[:,None]],1)); B.add('X',np.concatenate(ax)); B.add('I',np.concatenate(idx).ravel().astype('<u2'))
     if morph: B.add('MP',morph[0]); B.add('MN',morph[1])
     H=dict(v=1,k=k,names=names,parent=par,head=head.round(5).tolist(),chains=chains,col=colliders(d,parts),leg=leg,arm=arm,lo=lo.round(6).tolist(),sc=sc,uv=uvb,ranges=rng,sole=round(max([float(p['soleheight']) for _,p in parts if 'soleheight' in p]+[0.]),4),eye=eye,morph=dict(names=MORPHS,s=morph[2],n=morph[3]) if morph else None,bound=[*((lo+hi)/2).round(4).tolist(),round(float(np.linalg.norm(hi-lo)/2),4)],buf=B.h)
-    j=json.dumps(H,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); raw=b'GDS1'+np.uint32(len(j)).tobytes()+j+b''.join(B.b); z=gzip.compress(raw,9,mtime=0); put(OUT+k+'.bin',z)
-    print(k,f'{len(z)/1024:.0f} KB',f'raw {len(raw)/1024:.0f} KB',f'{n} verts',f'{len(names)} bones {len(chains)} chains',info,'morph',morph and morph[3],[p for p,_ in parts],flush=True)
+    z=asjson(f'Mesh, skeleton and face shapes of {k}',H,b''.join(B.b)); put(OUT+k+'.json',z); z=gzip.compress(z,6)
+    print(k,f'{len(z)/1024:.0f} KB gzipped',f'{n} verts',f'{len(names)} bones {len(chains)} chains',info,'morph',morph and morph[3],[p for p,_ in parts],flush=True)
 def tex(k):
     def f(n):
         for d in(a.tex,a.fallback and a.fallback+'/tex'):
@@ -220,7 +226,7 @@ def motion():
         q=np.array(c.get('rot',c.get('quats',c.get('q'))),float); q=q.reshape(len(q),-1,4); assert q.shape[1]==len(bones),(n,q.shape); q/=np.linalg.norm(q,axis=2,keepdims=True)
         for i in range(1,len(q)): q[i]*=np.where((q[i]*q[i-1]).sum(1)<0,-1,1)[:,None]
         p=np.array(c.get('pos',c.get('pelvis')),float); B.add(n+'_q',np.round(q.reshape(len(q),-1)*32767).astype('<i2')); B.add(n+'_p',np.round(p*16384).astype('<i2')); clips[n]={x:v for x,v in c.items() if not isinstance(v,list) or len(v)<64}|dict(n=len(q))
-    H=dict(v=1,fps=m.get('fps',30),bones=bones,clips=clips,extra={x:v for x,v in m.items() if x not in('clips','bones','fps')},buf=B.h); j=json.dumps(H,separators=(',',':')).encode(); j+=b' '*(-len(j)%4); z=gzip.compress(b'GDS1'+np.uint32(len(j)).tobytes()+j+b''.join(B.b),9,mtime=0); put(OUT+'motion.bin',z); print('motion',len(z)//1024,'KB',{n:c['n'] for n,c in clips.items()})
+    H=dict(v=1,fps=m.get('fps',30),bones=bones,clips=clips,extra={x:v for x,v in m.items() if x not in('clips','bones','fps')},buf=B.h); z=asjson('Idle, dance, greeting and finale motion; source: CMU motion capture database',H,b''.join(B.b)); put(OUT+'motion.json',z); z=gzip.compress(z,6); print('motion',len(z)//1024,'KB',{n:c['n'] for n,c in clips.items()})
 if __name__=='__main__':
     for k in a.keys or KEYS:
         pack(k)
