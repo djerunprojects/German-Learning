@@ -21,7 +21,7 @@ async function warm(w,fx,g,say,cast){
 }
 async function boot(){
   let w; try{ w=new World($('#gl')); }catch(e){ $('#screen').innerHTML='<p class="load" style="padding:30px;text-align:center">This game needs WebGL 2. Turn on hardware acceleration in your browser, then reload.</p>'; console.error(e); return; }
-  const fx=new FX(w,$('#ov')),au=new Audio(),inp=new Input($('#gl')),ui=new UI(),g=new Game(w,fx,au,inp,ui); inp.g=g;ui.bind(g); au.mv=g.sv.set.music;au.sv=g.sv.set.sfx; w.setQuality(g.sv.set.quality);
+  const fx=new FX(w,$('#ov')),au=new Audio(),inp=new Input($('#gl')),ui=new UI(),g=new Game(w,fx,au,inp,ui); inp.g=g;ui.bind(g); au.mv=g.sv.set.music;au.sv=g.sv.set.sfx;au.own.on=g.sv.set.own;au.own.cut=g.sv.set.novox;au.own.load().then(()=>au.own.refresh()); w.setQuality(g.sv.set.quality);
   let cast=null; const models=loadGoddesses().catch(()=>new Promise(r=>setTimeout(r,800)).then(()=>loadGoddesses())).catch(e=>{console.warn('Goddess models unavailable, using the simple dancers',e);return null;}); const say=t=>{const e=$('.load');if(e)e.textContent=t;}; say('Tuning up… 10%');
   await Promise.race([Promise.all([loadPhotos(),loadArt()]),new Promise(r=>setTimeout(r,8000))]);
   cast=await Promise.race([models,new Promise(r=>setTimeout(()=>r(null),9000))]); if(cast)setCast(w.scene,cast);
