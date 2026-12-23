@@ -39,8 +39,8 @@ export class PB { // part builder
     g = g.index ? g.toNonIndexed() : g.clone();
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.computeBoundingBox(); const bb = g.boundingBox, n = g.attributes.position.count, ca = new Float32Array(n*3), ga = new Float32Array(n).fill(glow);
-    C.set(col); const h = Math.max(.001, bb.max.y-bb.min.y);
-    for (let i=0;i<n;i++) { const t = (g.attributes.position.getY(i)-bb.min.y)/h, k = glow ? 1 : 1-grad+grad*1.25*t; ca[i*3]=C.r*k; ca[i*3+1]=C.g*k; ca[i*3+2]=C.b*(k*.9+.1); }
+    const ct=g.userData.ct, cs=Array.isArray(col)&&col.map(c=>new THREE.Color(c)); if(!cs)C.set(col); const h = Math.max(.001, bb.max.y-bb.min.y);
+    for (let i=0;i<n;i++) { const t = (g.attributes.position.getY(i)-bb.min.y)/h; if(cs){const f=(ct?ct[i]:1-t)*(cs.length-1),j=Math.min(cs.length-2,f|0);C.copy(cs[j]).lerp(cs[j+1],f-j);} const k = glow ? 1 : 1-grad+grad*1.25*t; ca[i*3]=C.r*k; ca[i*3+1]=C.g*k; ca[i*3+2]=C.b*(k*.9+.1); }
     g.setAttribute('color', new THREE.BufferAttribute(ca,3)); g.setAttribute('glow', new THREE.BufferAttribute(ga,1));
     const S = Array.isArray(s) ? new V3(...s) : new V3(s,s,s);
     g.applyMatrix4(new THREE.Matrix4().compose(new V3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), S));
@@ -54,12 +54,20 @@ export class PB { // part builder
     g.setAttribute('sn', new THREE.BufferAttribute(sn,3)); return g;
   }
 }
+const jaw = u => u<0 ? 1-.4*Math.pow(-u,1.7) : 1;
 // shared primitives
 export const G = {
   cap: (r,h,q=10) => new THREE.CapsuleGeometry(r,h,4,q), sph: (r,q=16) => new THREE.SphereGeometry(r,q,Math.max(8,q*.7|0)),
   box: (x,y,z) => new THREE.BoxGeometry(x,y,z), cyl: (a,b,h,q=12,o=false) => new THREE.CylinderGeometry(a,b,h,q,1,o),
   cone: (r,h,q=8) => new THREE.ConeGeometry(r,h,q), tor: (r,t,q=24,a=Math.PI*2) => new THREE.TorusGeometry(r,t,8,q,a),
   oct: r => new THREE.OctahedronGeometry(r), lathe: (pts,q=18) => new THREE.LatheGeometry((pts[0][1]>pts[pts.length-1][1]?[...pts].reverse():pts).map(p=>new THREE.Vector2(...p)),q),
+  // tapered, slightly flattened hair lock along a curve; add() can colour it root to tip
+  lock: (pts,r,{flat=.62,n=9,q=7,s0=.55,c=[0,.2,0]}={}) => { const cv=new THREE.CatmullRomCurve3(pts.map(p=>new V3(...p))),R=[],P=[],Q=[],ct=[],T=new V3(),O=new V3(),S=new V3(); for(let i=0;i<=n;i++){const t=i/n,p=cv.getPoint(t);cv.getTangent(t,T);O.set(p.x-c[0],(p.y-c[1])*.25,p.z-c[2]).addScaledVector(T,-O.dot(T)).normalize();S.crossVectors(T,O).normalize();O.crossVectors(S,T).normalize();const w=r*(t<.35?s0+(1-s0)*Math.sin(t/.35*Math.PI/2):Math.pow(Math.max(0,1-(t-.35)/.65),.7))+.002;const g=[];for(let j=0;j<q;j++){const a=j/q*Math.PI*2,x=Math.cos(a),y=Math.sin(a);g.push([p.clone().addScaledVector(S,x*w).addScaledVector(O,y*w*flat),new V3().addScaledVector(S,x*flat).addScaledVector(O,y).normalize(),t]);}R.push(g);}
+    for(let i=0;i<n;i++)for(let j=0;j<q;j++){const a=R[i][j],b=R[i+1][j],d=R[i][(j+1)%q],e=R[i+1][(j+1)%q];for(const v of[a,b,d,d,b,e]){P.push(...v[0].toArray());Q.push(...v[1].toArray());ct.push(v[2]);}} const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Q,3));g.userData.ct=ct;return g; },
+  // head with a soft jaw and small chin
+  skull: r => { const g=new THREE.SphereGeometry(r,24,18),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),f=jaw(y/r);p.setXYZ(i,p.getX(i)*f,y*(y<0?1.06:1.03),p.getZ(i)*(1-(1-f)*(p.getZ(i)>0?.45:1)));}g.computeVertexNormals();return g; },
+  // curved patch that hugs the front of the skull, for the painted face
+  mask: (r,w,h) => { const g=new THREE.PlaneGeometry(w,h,14,14),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),u=y/(r*(y<0?1.06:1.03)),f=jaw(u),d=1-(x/(r*.93*f))**2-u*u;p.setZ(i,Math.sqrt(Math.max(0,d))*r*.96*(1-(1-f)*.45)+.007);}return g; },
   half: (r,q=16,t=Math.PI*.55) => new THREE.SphereGeometry(r,q,10,0,Math.PI*2,0,t),
 };
 export class Rig {
@@ -110,14 +118,15 @@ export function humanoid(o) {
   t.add(G.lathe([[0,-.06],[.15*w,-.05],[.135*w,.1],[.2*w,.36],[.22*w,.48],[.12,.58],[.07,.62]]),k.top,{s:[1,1,.72]});
   t.add(G.cyl(.062,.07,.12),k.skin,{p:[0,.62,0]});
   if(k.torso)k.torso(t); r.mesh('torso',t);
-  const h=new PB(); if(k.head!==0){h.add(G.sph(k.hr,20),k.skin,{p:[0,.2,0],s:[.92,1.06,.95]}); if(k.face!==0)for(const x of[-1,1]){h.add(G.sph(.036,8),'#120a1c',{p:[x*.085,.19,k.hr*.9],s:[1,1.45,.5]});h.add(G.sph(.012,6),'#ffffff',{p:[x*.085+.012,.21,k.hr*.98],glow:.6});h.add(G.box(.075,.016,.02),k.brow||'#2a1520',{p:[x*.09,.272,k.hr*.87],r:[0,0,x*-.12]});} if(k.face!==0)h.add(G.sph(.03,8),'#c84a5e',{p:[0,.09,k.hr*.87],s:[1.3,.5,.4]});} if(k.hair)k.hair(h); r.mesh('head',h);
+  const h=new PB(); if(k.head!==0){if(k.skull)h.add(G.skull(k.hr),k.skin,{p:[0,.2,0],s:[.93,1,.96],grad:.1});else h.add(G.sph(k.hr,20),k.skin,{p:[0,.2,0],s:[.92,1.06,.95]}); if(k.face!==0)for(const x of[-1,1]){h.add(G.sph(.036,8),'#120a1c',{p:[x*.085,.19,k.hr*.9],s:[1,1.45,.5]});h.add(G.sph(.012,6),'#ffffff',{p:[x*.085+.012,.21,k.hr*.98],glow:.6});h.add(G.box(.075,.016,.02),k.brow||'#2a1520',{p:[x*.09,.272,k.hr*.87],r:[0,0,x*-.12]});} if(k.face!==0)h.add(G.sph(.03,8),'#c84a5e',{p:[0,.09,k.hr*.87],s:[1.3,.5,.4]});} if(k.hair)k.hair(h); r.mesh('head',h);
   const p=new PB(); p.add(G.sph(.17*w),k.leg,{s:[1,.7,.8]}); if(k.hips)k.hips(p); r.mesh('hip',p);
   for(const s of['R','L']) {
     const x=s==='R'?-1:1;
     const a=new PB().add(G.cap(.066,.24),k.arm||k.skin,{p:[0,-.15,0]}).add(G.sph(.085),k.shoulder||k.top,{}); if(k.armX)k.armX(a,x); r.mesh('arm'+s,a);
     const f=new PB().add(G.cap(.055,.2),k.fore||k.skin,{p:[0,-.14,0]}).add(G.sph(.066,10),k.hand||k.skin,{p:[0,-.3,0]}); if(k.foreX)k.foreX(f,x); r.mesh('fore'+s,f);
     r.mesh('leg'+s,new PB().add(G.cyl(.105*w,.075*w,L,12),k.leg,{p:[0,-L/2,0]}).add(G.sph(.08*w,10),k.leg,{p:[0,-L,0]}));
-    r.mesh('shin'+s,new PB().add(G.cyl(.075*w,.06*w,L*.9,12),k.boot,{p:[0,-L*.46,0]}).add(G.box(.13,.09,.27),k.boot,{p:[0,-L+.02,.055]}).add(G.box(.14,.035,.29),k.sole||'#ff4d6d',{p:[0,-L-.03,.055],glow:k.soleG||0}));
+    if(k.shoe)r.mesh('shin'+s,new PB().add(G.cyl(.078*w,k.flare||.09,L*.86,14),k.leg,{p:[0,-L*.43,0]}).add(G.box(.15,.1,.29),k.shoe,{p:[0,-L+.015,.055]}).add(G.sph(.08,12),k.shoe,{p:[0,-L+.03,.17],s:[.95,.75,.9]}).add(G.box(.17,.05,.33),k.sole,{p:[0,-L-.035,.06],glow:k.soleG||0}));
+    else r.mesh('shin'+s,new PB().add(G.cyl(.075*w,.06*w,L*.9,12),k.boot,{p:[0,-L*.46,0]}).add(G.box(.13,.09,.27),k.boot,{p:[0,-L+.02,.055]}).add(G.box(.14,.035,.29),k.sole||'#ff4d6d',{p:[0,-L-.03,.055],glow:k.soleG||0}));
   }
   return r;
 }
