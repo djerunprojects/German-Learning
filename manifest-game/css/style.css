@@ -49,3 +49,4 @@ body.touch kbd{display:none}body.touch #bl{bottom:auto;top:62px;left:12px;transf
 @media(max-height:560px){#boon .line{min-height:0;margin:5px 0 9px;font-size:16px}#boon h2{font-size:38px}#boon h3{font-size:18px}.card{padding:6px 10px;font-size:15px}.card .ic{width:40px;height:40px;padding:8px}.card b{font-size:19px}.cards{gap:6px}#boon .side{padding-block:8px}#title h1{font-size:78px}#title{min-height:0}#title small{margin-top:6px}#title h1+p{margin:12px 0 8px;font-size:20px}}
 @media(prefers-reduced-motion:reduce){#title .pan,.card{animation:none!important}}
 #fps{position:fixed;left:50%;top:4px;transform:translateX(-50%);font:700 14px var(--b);background:#000a;padding:1px 8px;pointer-events:none}
+body.meet #hud,body.meet #touch button{opacity:0;pointer-events:none;transition:opacity .3s}

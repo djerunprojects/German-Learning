@@ -16,6 +16,7 @@ const tex = (c,srgb=true,rep=true)=>{ const t=new THREE.CanvasTexture(c); if(srg
   if(a>0&&b>a)C[k]=s.slice(0,a)+`vec2 tx=vec2(1.)/shadowMapSize, st=shadowCoord.xy*shadowMapSize-.5, f=fract(st), b0=(floor(st)+.5)*tx;
     f=smoothstep(0.,1.,f); shadow=mix(mix(texture2DCompare(shadowMap,b0,shadowCoord.z),texture2DCompare(shadowMap,b0+vec2(tx.x,0.),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,b0+vec2(0.,tx.y),shadowCoord.z),texture2DCompare(shadowMap,b0+tx,shadowCoord.z),f.x),f.y);
   `+s.slice(b); }
+const FA=new THREE.Vector3(),FB=new THREE.Vector3(),FC=new THREE.Vector3();
 export class World {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias:false, depth:false, stencil:false, alpha:false, powerPreference:'high-performance' });
@@ -150,11 +151,13 @@ float dd=distance(vW.xz,uP.xz);float ring=smoothstep(1.4,0.,abs(dd-(1.-uBeat)*16
   flash(x,y,z,col,i=40,d=.3){ const f=this.flashes.reduce((a,b)=>a.t<b.t?a:b); f.l.position.set(x,y,z); f.l.color.set(col); f.t=f.d=d; f.i=i; }
   frame(dt,target,lead){ uni.uTime.value+=dt; for(const f of this.flashes){f.t=Math.max(0,f.t-dt);f.l.intensity=f.i*(f.t/f.d)**2;}
     for(const p of this.spin||[]){const t=uni.uTime.value*.7+p.userData.i;p.rotation.set((p.userData.a?0:-.45)+Math.sin(t)*.25,0,(p.userData.a?.45:0)+Math.cos(t*1.3)*.25);}
-    for(const d of this.doors){d.u.o.value+=((d.open?1:0)-d.u.o.value)*Math.min(1,dt*4);if(d.sp){const s=2.1+Math.sin(uni.uTime.value*3)*.15;d.sp.scale.set(s,s,1);}}
+    for(const d of this.doors){d.u.o.value+=((d.open?1:0)-d.u.o.value)*Math.min(1,dt*4);if(d.sp){const s=2.1+Math.sin(uni.uTime.value*3)*.15;d.sp.scale.set(s,s,1);d.sp.visible=!(this.cl?.k>.25);}}
     const g=this.grade.uniforms; g.t.value=uni.uTime.value%100; g.hit.value*=Math.exp(-dt*4); g.fl.value*=Math.exp(-dt*7); g.ab.value*=Math.exp(-dt*5);
     const tx=target.x+(lead?.x||0),tz=target.z+(lead?.z||0),k=1-Math.exp(-dt*5.5); this.camT.x+=(tx-this.camT.x)*k;this.camT.z+=(tz-this.camT.z)*k;
     this.zc=(this.zc||1)+((this.zoom)-(this.zc||1))*(1-Math.exp(-dt*3)); const D=27*this.zc, s=this.shake=Math.max(0,this.shake-dt*2.2), q=s*s*.75*(this.shakeK??1), T=uni.uTime.value*38;
     this.cam.position.set(this.camT.x+D*.545+Math.sin(T)*q,D*.66,this.camT.z+D*.545+Math.cos(T*1.3)*q); this.cam.lookAt(this.camT.x+Math.sin(T*1.1)*q*.5,.6,this.camT.z+Math.cos(T*.9)*q*.5);
-    this.sun.position.set(this.camT.x-7,25,this.camT.z+14); this.sun.target.position.set(this.camT.x,0,this.camT.z); this.pl.position.set(target.x+.8,3,target.z+.8); uni.uP.value.set(target.x,0,target.z); }
+    { const f=this.focus,c=this.cl??={k:0,x:0,z:0}; if(f){c.x=f.x;c.z=f.z;c.d=f.d||1;} c.k+=((f?1:0)-c.k)*(1-Math.exp(-dt*(f?3.2:4.5))); if(c.k>.002){ const e=c.k*c.k*(3-2*c.k),v=(innerWidth/innerHeight<1?1.45:1)*(c.d||1),h=(c.d||1)-1; this.cam.position.lerp(FA.set(c.x+2.45*v,2.86+h*.35,c.z+1.95*v),e); FB.set(this.camT.x,.6,this.camT.z).lerp(FC.set(c.x+.12,2.5-h*.55,c.z-.12),e); this.cam.lookAt(FB); } }
+    this.sun.position.set(this.camT.x-7,25,this.camT.z+14); this.sun.target.position.set(this.camT.x,0,this.camT.z); this.pl.position.set(target.x+.8,3,target.z+.8);{const c=this.cl,e=c?.k||0; if(e>.4)this.pl.position.set(c.x+2.1,3.5,c.z+2.6); this.pl.intensity=e>.4?8*(e-.4)/.6:16*(1-e/.4); g.toneMappingExposure.value=1.25-.22*e;} // in a close-up the hero's lamp becomes a soft key beside the camera
+    uni.uP.value.set(target.x,0,target.z); }
   render(){ if(this.quality||(this.fr++&1)===0)this.r.shadowMap.needsUpdate=true; this.post.render(); }
 }

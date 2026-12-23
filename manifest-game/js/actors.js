@@ -37,6 +37,10 @@ export const LOOK = {
 };
 const gods={};
 export function godRig(scene,k){ const r=gods[k]??=makeGod(scene,k); r.show(true); return r; }
+// The sculpted goddesses replace the simple dancers as soon as their models are in; until then, or if a file fails, the dancers stand in.
+let cast=null;
+export const setCast=(scene,c)=>{ cast=c; for(const k in c){ scene.add(c[k].root); c[k].show(false); } };
+export function goddess(scene,k){ const g=cast?.[k]; if(!g)return {rig:godRig(scene,k)}; g.show(true); return {rig:g,real:true}; }
 let faceTex; const FACES=['zoktay','sueda','mina','esin','hilal','lidya'];
 // lighter primitives for the dancers: they are always small on screen and there are six of them
 const GL={...G, sph:(r,q=16)=>q>12?G.sph(r,q):q>8?new THREE.IcosahedronGeometry(r,1):new THREE.OctahedronGeometry(r,1), tor:(r,t,q=24,a)=>new THREE.TorusGeometry(r,t,5,Math.min(q,22),a), cap:(r,h,q=6)=>new THREE.CapsuleGeometry(r,h,2,Math.min(q,6)), lock:(p,r,o)=>G.lock(p,r,{n:7,q:5,...o})};
