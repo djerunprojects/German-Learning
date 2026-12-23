@@ -67,6 +67,8 @@ function paint(out,k,id,t,w,h,o={}){ const s=S[k],A=ART[k];if(!gl||!s?.tex)retur
   if(scene)bg(0); gl.useProgram(pr);bind(0,s.full||s.tex);bind(1,s.map);bind(2,s.eye);gl.uniform1i(uP.T,0);gl.uniform1i(uP.M,1);gl.uniform1i(uP.E,2);gl.uniform4fv(uP.B,B);gl.uniform4fv(uP.V,V);gl.uniform4fv(uP.ER,A.eye);gl.uniform2f(uP.face,A.x/A.w,A.y/A.h);gl.uniform2f(uP.lid,...A.lid);gl.uniform1f(uP.t,t);gl.uniform2fv(uP.turn,turn);gl.uniform2fv(uP.blink,o.blink||[0,0]);
   const e=t*.75,fl=K===0?(Math.exp(-(e%1)*8)+Math.exp(-((e+.43)%1)*8))*.14:K===5?.05+.04*Math.sin(t*9)*Math.sin(t*5.3):K===2?.04+.04*Math.sin(t*2.2):.03;gl.uniform4f(uP.fx,...COL[k],scene?fl:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4); if(scene)bg(1);
   const x=out.getContext('2d');if(out.width!==w||out.height!==h){out.width=w;out.height=h;}else x.clearRect(0,0,w,h);x.drawImage(cv,0,cv.height-h,w,h,0,0,w,h); }
+// a still of the full poster view, for banners and doors in the 3D world
+export function poster(k,w,h){ if(!gl||!S[k]?.tex)return null; const c=document.createElement('canvas');c.width=w;c.height=h;paint(c,k,'t',1.2+S[k].ph,w,h);return c; }
 const live=document.getElementsByClassName('gp'); // When the device is slow, portraits first take turns to redraw (every nth frame) and only then lose resolution, so they stay crisp.
 const LEVELS=[[1,1],[1,2],[1,3],[.85,3],[.85,4],[.7,6]]; let ptr=null,lv=0,slow=0,last=0,fast=0,drops=0,frame=0; const calm=matchMedia('(prefers-reduced-motion:reduce)');
 addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY,performance.now()];},{passive:true});

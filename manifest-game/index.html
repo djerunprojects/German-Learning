@@ -19,6 +19,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
 <link rel="modulepreload" href="vendor/three.module.min.js">
 <link rel="modulepreload" href="js/world.js">
+<link rel="modulepreload" href="js/set.js">
 <link rel="modulepreload" href="js/rig.js">
 <link rel="modulepreload" href="js/actors.js">
 <link rel="modulepreload" href="js/game.js">
@@ -42,7 +43,7 @@
     <div id="vit"><div id="pips"></div><div id="hp"><u></u><i></i><b></b></div></div></div>
   <button id="pausebtn" aria-label="Pause">II</button>
 </div>
-<div id="prompt" hidden></div><div id="say" hidden></div><div id="big" hidden></div><div id="toasts"></div>
+<div id="hint" role="status"></div><div id="talk" hidden></div><div id="keys" hidden></div><div id="say" hidden></div><div id="big" hidden></div><div id="toasts"></div>
 <div id="cutin"></div>
 <div id="touch" hidden><div id="stick"><i></i></div><button data-a="encore">Encore</button><button data-a="cast">Echo</button><button data-a="special">Special</button><button data-a="dash">Dash</button><button data-a="attack">Strike</button></div>
 <div id="screen"><p class="load">Tuning up…</p></div>

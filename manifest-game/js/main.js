@@ -9,12 +9,13 @@ import { prepare, godRig, setCast, KINDS } from './actors.js';
 import { loadGoddesses } from './goddess.js';
 import { GODS } from './data.js';
 import { loadPhotos, loadArt } from './portraits.js';
+import { giftSet } from './set.js';
 const $=s=>document.querySelector(s);
 // Build every model and compile every shader behind the loading screen, so nothing hitches during play.
 async function warm(w,fx,g,say,cast){
-  const s=w.scene, kinds=Object.keys(KINDS), show=[]; kinds.forEach(k=>prepare(s,k,KINDS[k].boss?1:k==='mite'?6:4)); s.traverse(o=>{if(!o.visible){o.visible=true;show.push(o);}});
-  for(const k in GODS){w.iconTex(k);if(cast)cast[k].show(true);else godRig(s,k);} for(const k of['coins','heart','remix','shop','rest','boss','door'])w.iconTex(k);
-  const extra=[]; for(let i=0;i<3;i++){ w.build(i,i===2?'hub':'fight',1); for(const d of w.doors)d.reward='zoktay'; w.openDoors(); g.place(0,0); for(const t of[0,1,4])extra.push(fx.decal(0,0,1,1,'#fff',t)); fx.bolt({x:0,z:0},{x:2,z:2}); fx.bullet(3,3,0,1); fx.shotWarm?.(); const m=g.shot({t:'moon',x:0,z:0,a:0,sp:0,d:0,l:1}),v=g.shot({t:'disc',x:0,z:0,a:0,sp:0,d:0,l:1}); fx.update(.001,{x:99,z:99},w,()=>false); w.frame(.016,g.P); w.r.setRenderTarget(w.post.rt); await Promise.race([w.r.compileAsync(s,w.cam),new Promise(r=>setTimeout(r,6000))]); w.render(); g.shots.forEach(q=>g.kill(q));g.shots.length=0; fx.clearRoom(); say(`Tuning up… ${40+i*25}%`); await new Promise(r=>setTimeout(r)); }
+  const s=w.scene, kinds=Object.keys(KINDS), show=[]; kinds.forEach(k=>prepare(s,k,KINDS[k].boss||KINDS[k].dummy?1:k==='mite'?6:4)); s.traverse(o=>{if(!o.visible){o.visible=true;show.push(o);}});
+  for(const k in GODS){w.iconTex(k);w.iconTex(k,true);if(cast)cast[k].show(true);else godRig(s,k);} for(const k of['coins','heart','remix','shop','rest','boss','door'])w.iconTex(k);
+  const extra=[]; for(let i=0;i<4;i++){ w.build(i,i===3?'hub':i?'fight':'gift',1); if(!i)giftSet(w,'mina').light.visible=true; g.mark.visible=true;g.mark.material.uniforms.k.value=1; for(const d of w.doors)d.reward='zoktay'; w.openDoors(); g.place(0,0); for(const t of[0,1,4])extra.push(fx.decal(0,0,1,1,'#fff',t)); fx.bolt({x:0,z:0},{x:2,z:2}); fx.bullet(3,3,0,1); fx.shotWarm?.(); const m=g.shot({t:'moon',x:0,z:0,a:0,sp:0,d:0,l:1}),v=g.shot({t:'disc',x:0,z:0,a:0,sp:0,d:0,l:1}); fx.update(.001,{x:99,z:99},w,()=>false); w.frame(.016,g.P); w.r.setRenderTarget(w.post.rt); await Promise.race([w.r.compileAsync(s,w.cam),new Promise(r=>setTimeout(r,6000))]); w.render(); g.shots.forEach(q=>g.kill(q));g.shots.length=0; fx.clearRoom(); say(`Tuning up… ${40+i*18}%`); await new Promise(r=>setTimeout(r)); }
   for(const o of show)o.visible=false; for(const k in GODS)(cast?cast[k]:godRig(s,k)).show(false);
   w.build(0,'fight',1); g.kind='title'; g.place(0,0);
 }

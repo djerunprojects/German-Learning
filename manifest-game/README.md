@@ -28,9 +28,17 @@ The default Auto quality lowers the 3D resolution when frames run long and raise
 | Dash | Space | A |
 | Echo Bomb | Q or L | RB |
 | Encore | R | LB |
-| Interact | E | B |
+| Use what is in front of you | Attack button | X |
 
-Touch controls appear on phones and tablets.
+There is no separate interact key. Stand by a door, a weapon or a blessing and strike; the hint above it names what will happen. While enemies are alive the attack button only attacks. Touch controls appear on phones and tablets, where the Strike button changes its label.
+
+## How a run goes
+
+1. **The Stage Door**: pick a weapon, try it on the practice dummy, spend applause at the dressing table, then strike the gate.
+2. **First chamber**: no enemies. One goddess, chosen at random, appears and offers a blessing.
+3. **Second chamber onward**: fights. The face in each door is the goddess you meet behind it.
+
+Dashing through an attack at the last moment slows time and fills Encore.
 
 ## Photos
 
@@ -42,6 +50,7 @@ Open **Photos** on the title screen to add your own picture of each member. It i
 - `js/game.js`: combat, status effects, chambers, run flow, save
 - `js/actors.js`: hero, enemy and boss models, enemy behaviour, and simple stand-in dancers used only if the goddess models cannot load
 - `js/goddess.js`: the six sculpted goddesses: loading, motion blending, hair and cloth physics, faces, skin/hair/cloth shading, auras
+- `js/set.js`: set design: the Stage Door, the goddess's chamber, light shafts and pools, and the dressing of each world
 - `js/rig.js`: toon material, ink outlines, bones, poses, cloth ribbons
 - `js/post.js`: bloom, tone mapping and colour grade in one short chain
 - `js/world.js`: renderer, resolution scaling, room generation, camera

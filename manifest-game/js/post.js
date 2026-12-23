@@ -12,7 +12,7 @@ export class Post{
 varying vec2 v;uniform sampler2D tDiffuse,tBloom;uniform float t,hit,low,ab,fl,mute;uniform vec3 fc,tint;
 void main(){vec2 d=v-.5;float r=dot(d,d);vec3 c=texture2D(tDiffuse,v).rgb;if(ab>.03){vec2 o=d*ab*.02;c.r=texture2D(tDiffuse,v+o).r;c.b=texture2D(tDiffuse,v-o).b;}
 c+=texture2D(tBloom,v).rgb*.34;c=ACESFilmicToneMapping(c);c=sRGBTransferOETF(vec4(c,1.)).rgb;
-float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.18-mute*1.1);c=mix(c,c*c*(3.-2.*c),.35);c=mix(c*tint,c,smoothstep(0.,.75,l));
+float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.08-mute*1.);c=mix(c,c*c*(3.-2.*c),.35);c=mix(c*tint,c,smoothstep(0.,.75,l));
 float vg=smoothstep(.62,.12,r);c*=mix(.42,1.,vg);c=mix(c,vec3(.9,.05,.12)*(l+.25),clamp((1.-vg)*(hit+low*(.55+.25*sin(t*5.))),0.,.9));
 c+=fc*fl;c+=(fract(sin(dot(v*999.+t,vec2(12.9898,78.233)))*43758.5)-.5)*.02;gl_FragColor=vec4(c,1.);}`,this.uniforms);
     this.lv=[]; }
