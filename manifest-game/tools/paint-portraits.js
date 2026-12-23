@@ -1,4 +1,4 @@
-// Dev tool: paints the portrait layers saved in art/. Not loaded by the game.
+// Dev tool: `faces()` paints art/faces.webp for the stand-in dancers. `atlas()` is the retired layered portrait painter, replaced by tools/portraits/. Not loaded by the game.
 // Inked, cel-shaded key art. Space: eye line is y=0, chin about y=148, painted facing right and mirrored when dir=-1.
 export const BOX={x:-450,y:-340,w:900,h:1160};
 let seed=1; const R=(a=1,b)=>{seed=(seed*16807)%2147483647;const r=(seed-1)/2147483646;return b===undefined?r*a:a+r*(b-a);}, pk=a=>a[R(a.length)|0], mix=(a,b,t)=>a+(b-a)*t, cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));

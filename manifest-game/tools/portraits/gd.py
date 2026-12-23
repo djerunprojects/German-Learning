@@ -32,7 +32,9 @@ def enc(pos,neg):
 while True:
     js=sorted(glob.glob('q/*.json'),key=lambda f:(json.load(open(f)).get('pri',5),f))
     if not js: time.sleep(.5); continue
-    f=js[0]; j=json.load(open(f)); t=time.time()
+    f=js[0]; t=time.time()
+    try: j=json.load(open(f))
+    except FileNotFoundError: continue
     try:
         fast=j.get('fast',0); P={'t':p,'i':i2,'p':ip}[j.get('kind','t')]
         (P.unet.enable_adapters() if hasattr(P.unet,'enable_adapters') else None) if fast else P.unet.disable_adapters()
@@ -47,4 +49,4 @@ while True:
             return kw
         im=P(**a,callback_on_step_end=cb).images[0]; im.save(j['out']+'.tmp','PNG'); os.replace(j['out']+'.tmp',j['out']); log(j['out'],round(time.time()-t),'s')
     except Exception: log('ERR',f); traceback.print_exc()
-    os.remove(f)
+    if os.path.exists(f): os.remove(f)
