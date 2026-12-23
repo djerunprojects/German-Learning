@@ -14,8 +14,10 @@ export class Audio {
   env(g,t,a,d,v){ g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d); }
   osc(type,f,t,a,d,v,o={}){ const c=this.c,q=c.createOscillator(),g=c.createGain();q.type=type;q.frequency.setValueAtTime(f,t);if(o.to)q.frequency.exponentialRampToValueAtTime(o.to,t+(o.tt||d));if(o.det)q.detune.value=o.det;this.env(g,t,a,d,v);let n=q;if(o.lp){const l=c.createBiquadFilter();l.type='lowpass';l.frequency.setValueAtTime(o.lp,t);if(o.lp2)l.frequency.exponentialRampToValueAtTime(o.lp2,t+d);l.Q.value=o.q||1;n.connect(l);n=l;}n.connect(g);g.connect(o.out||this.s);if(o.rv)g.connect(this.rv);q.onended=()=>{q.disconnect();n.disconnect();g.disconnect();};q.start(t);q.stop(t+a+d+.05); }
   noise(t,d,v,f,type='bandpass',o={}){ const c=this.c,q=c.createBufferSource(),l=c.createBiquadFilter(),g=c.createGain();q.buffer=this.nb;l.type=type;l.frequency.setValueAtTime(f,t);if(o.to)l.frequency.exponentialRampToValueAtTime(o.to,t+d);l.Q.value=o.q||1;this.env(g,t,.003,d,v);q.connect(l).connect(g).connect(o.out||this.s);if(o.rv)g.connect(this.rv);q.start(t,Math.random()*.5);q.stop(t+d+.05);q.onended=()=>{q.disconnect();l.disconnect();g.disconnect();}; }
-  // which song: hub, cistern, bazaar, rooftop, boss or finale; up shifts the key in semitones
-  play(id,up=0){ this.want=[id,up]; this.mu?.set(id,up); }
+  // which song (see music.js); home is where to go after a boss
+  play(id,home){ this.want=[id,home]; this.mu?.set(id,home); }
+  win(){ this.mu?.win(); }
+  boss(share){ this.mu?.phase(share<.2?3:share<.52?2:1); }
   motif(k){ const M=this.mu; if(M&&!this.own.playing)M.motif(k,Math.max(this.c.currentTime+.02,M.t0+Math.ceil(this.beat()+.1)*M.spb)); }
   sched(){ const c=this.c,M=this.mu; if(c.state!=='running')return; if(this.own.playing){this.quiet=true;this.next=c.currentTime+.1;return;} if(this.quiet){this.quiet=false;M.n=0;M.t0=this.next;} if(M.level!==this.level)M.lvl(this.level);M.lead=this.lead;
     if(this.next<c.currentTime-.3){const d=M.spb/4,k=Math.ceil((c.currentTime-this.next)/d);M.n+=k;this.next+=k*d;} while(this.next<c.currentTime+.16){M.play16(this.next);this.next+=M.spb/4;} }
